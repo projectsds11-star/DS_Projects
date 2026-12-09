@@ -14,7 +14,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { leaveService } from '../../services/leaveService';
+import {
+  leaveService,
+  MONTHLY_FREE_LEAVE_LIMIT,
+  getMonthKey,
+  getMonthlyLeaveQuota,
+} from '../../services/leaveService';
 
 const STATUS_TABS = ['All', 'Pending', 'Approved', 'Rejected'];
 
@@ -155,9 +160,14 @@ export default function LeaveManagement() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Employee Leave Management</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-2xl font-bold text-slate-900">Employee Leave Management</h1>
+            <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">
+              {MONTHLY_FREE_LEAVE_LIMIT} Free Leaves / Month Policy
+            </Badge>
+          </div>
           <p className="text-sm text-slate-500 mt-0.5">
-            Review employee leave applications, approve or reject with remarks, and send automatic notifications
+            Review employee leave applications, monitor the {MONTHLY_FREE_LEAVE_LIMIT} free leaves/month quota, and send automatic notifications
           </p>
         </div>
         <Button variant="outline" onClick={loadRequests} disabled={loading} className="gap-2 self-start">
@@ -280,12 +290,17 @@ export default function LeaveManagement() {
                 <tbody className="divide-y divide-slate-100">
                   {filteredRequests.map((item) => {
                     const key = item.id || item.request_code;
+                    const monthKey = getMonthKey(item.start_date);
+                    const empQuota = getMonthlyLeaveQuota(requests, item.employee_id, monthKey);
                     return (
                       <tr key={key} className="hover:bg-slate-50/70">
                         <td className="py-3 pr-3">
                           <div className="font-bold text-slate-900">{item.employee_name || item.employee_id}</div>
                           <div className="text-[11px] text-slate-500 font-mono">
                             {item.employee_id} {item.district ? `• ${item.district}` : ''}
+                          </div>
+                          <div className="text-[10px] text-slate-500 mt-0.5">
+                            {monthKey}: <span className="font-semibold text-emerald-700">{empQuota.freeUsed}/{MONTHLY_FREE_LEAVE_LIMIT} Free Used</span>
                           </div>
                         </td>
                         <td className="py-3 px-3">
@@ -298,6 +313,14 @@ export default function LeaveManagement() {
                           </div>
                           <div className="text-[11px] text-[#0f4c81] font-semibold">
                             {item.total_days} {Number(item.total_days) === 1 ? 'Day' : 'Days'}
+                            {item.status !== 'Rejected' && item.status !== 'Cancelled' && (
+                              <span className="ml-1.5 font-medium">
+                                (<span className="text-emerald-700">{item.free_days ?? 0} Free</span>
+                                {Number(item.unpaid_days) > 0 && (
+                                  <span className="text-amber-700"> • {item.unpaid_days} LOP</span>
+                                )})
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="py-3 px-3 text-slate-700 max-w-[220px]">{item.reason}</td>
@@ -379,6 +402,16 @@ export default function LeaveManagement() {
                   <strong className="text-slate-900">
                     {reviewModal.item.start_date} to {reviewModal.item.end_date}
                   </strong>
+                </p>
+                <p>
+                  <span className="text-slate-500">Monthly Free Quota ({getMonthKey(reviewModal.item.start_date)}):</span>{' '}
+                  <strong className="text-emerald-700">{reviewModal.item.free_days ?? 0} Free</strong>
+                  {Number(reviewModal.item.unpaid_days) > 0 && (
+                    <strong className="text-amber-700"> + {reviewModal.item.unpaid_days} Unpaid (LOP)</strong>
+                  )}{' '}
+                  <span className="text-slate-500">
+                    (Approved so far: {getMonthlyLeaveQuota(requests, reviewModal.item.employee_id, getMonthKey(reviewModal.item.start_date)).freeUsed}/{MONTHLY_FREE_LEAVE_LIMIT})
+                  </span>
                 </p>
               </div>
 

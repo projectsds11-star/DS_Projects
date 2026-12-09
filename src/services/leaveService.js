@@ -2,6 +2,93 @@ import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { liveDataService } from './liveDataService';
 
 const FALLBACK_KEY = 'ds_leave_requests_fallback';
+export const MONTHLY_FREE_LEAVE_LIMIT = 2;
+
+export const getMonthKey = (dateStr) => {
+  if (dateStr && typeof dateStr === 'string' && dateStr.length >= 7) {
+    return dateStr.slice(0, 7);
+  }
+  return new Date().toISOString().slice(0, 7);
+};
+
+export const getMonthlyLeaveQuota = (leaves = [], employeeId = null, monthKey = getMonthKey()) => {
+  const cleanId = employeeId ? String(employeeId).toUpperCase() : null;
+  const monthRows = (Array.isArray(leaves) ? leaves : []).filter((r) => {
+    const rEmp = String(r.employee_id || '').toUpperCase();
+    const rMonth = getMonthKey(r.start_date);
+    return (!cleanId || rEmp === cleanId) && rMonth === monthKey;
+  });
+
+  const approvedDays = monthRows
+    .filter((r) => r.status === 'Approved')
+    .reduce((sum, r) => sum + (Number(r.total_days) || 0), 0);
+
+  const pendingDays = monthRows
+    .filter((r) => r.status === 'Pending')
+    .reduce((sum, r) => sum + (Number(r.total_days) || 0), 0);
+
+  const committedDays = approvedDays + pendingDays;
+  const freeUsed = Math.min(MONTHLY_FREE_LEAVE_LIMIT, approvedDays);
+  const freeRemaining = Math.max(0, MONTHLY_FREE_LEAVE_LIMIT - approvedDays);
+  const freeRemainingAfterPending = Math.max(0, MONTHLY_FREE_LEAVE_LIMIT - committedDays);
+  const unpaidApprovedDays = Math.max(0, approvedDays - MONTHLY_FREE_LEAVE_LIMIT);
+
+  return {
+    limit: MONTHLY_FREE_LEAVE_LIMIT,
+    monthKey,
+    approvedDays,
+    pendingDays,
+    committedDays,
+    freeUsed,
+    freeRemaining,
+    freeRemainingAfterPending,
+    unpaidApprovedDays,
+  };
+};
+
+export const calculateLeaveBreakdown = (requestedDays, remainingFree) => {
+  const days = Math.max(0, Number(requestedDays) || 0);
+  const avail = Math.max(0, Number(remainingFree) || 0);
+  const freeDays = Math.min(days, avail);
+  const unpaidDays = Math.max(0, days - freeDays);
+  return { freeDays, unpaidDays };
+};
+
+export const enrichLeaveQuotaBreakdown = (leaves = []) => {
+  const list = Array.isArray(leaves) ? leaves : [];
+  // Compute chronological running free leave usage per employee per month
+  const sortedAsc = [...list].sort((a, b) =>
+    String(a.created_at || a.start_date || '').localeCompare(String(b.created_at || b.start_date || ''))
+  );
+  const usedMap = new Map();
+  const computedMap = new Map();
+
+  for (const item of sortedAsc) {
+    const key = `${String(item.employee_id || '').toUpperCase()}__${getMonthKey(item.start_date)}`;
+    const total = Math.max(0, Number(item.total_days) || 0);
+    const idKey = item.id || item.request_code;
+    if (item.status === 'Rejected' || item.status === 'Cancelled') {
+      computedMap.set(idKey, { free_days: 0, unpaid_days: 0 });
+      continue;
+    }
+    const usedSoFar = usedMap.get(key) || 0;
+    const rem = Math.max(0, MONTHLY_FREE_LEAVE_LIMIT - usedSoFar);
+    const freeDays = item.free_days !== undefined && item.free_days !== null ? Number(item.free_days) : Math.min(total, rem);
+    const unpaidDays = item.unpaid_days !== undefined && item.unpaid_days !== null ? Number(item.unpaid_days) : Math.max(0, total - freeDays);
+    usedMap.set(key, usedSoFar + total);
+    computedMap.set(idKey, { free_days: freeDays, unpaid_days: unpaidDays });
+  }
+
+  return list.map((item) => {
+    const idKey = item.id || item.request_code;
+    const calc = computedMap.get(idKey) || { free_days: 0, unpaid_days: 0 };
+    return {
+      ...item,
+      free_days: item.free_days ?? calc.free_days,
+      unpaid_days: item.unpaid_days ?? calc.unpaid_days,
+    };
+  });
+};
 
 const readLocalFallback = () => {
   try {
@@ -55,7 +142,7 @@ export const leaveService = {
       if (!employeeId) {
         writeLocalFallback(rows);
       }
-      return rows;
+      return enrichLeaveQuotaBreakdown(rows);
     } catch {
       if (isSupabaseConfigured && supabase) {
         try {
@@ -68,14 +155,15 @@ export const leaveService = {
           }
           const { data, error } = await query;
           if (!error && Array.isArray(data)) {
-            return data;
+            return enrichLeaveQuotaBreakdown(data);
           }
         } catch {
           // fall through to localStorage
         }
       }
       const local = readLocalFallback();
-      return employeeId ? local.filter((r) => r.employee_id === employeeId) : local;
+      const filtered = employeeId ? local.filter((r) => r.employee_id === employeeId) : local;
+      return enrichLeaveQuotaBreakdown(filtered);
     }
   },
 
@@ -91,6 +179,14 @@ export const leaveService = {
       return result.data;
     } catch (apiErr) {
       const nowIso = new Date().toISOString();
+      const existing = await this.getLeaveRequests(payload.employeeId);
+      const quota = getMonthlyLeaveQuota(existing, payload.employeeId, getMonthKey(payload.startDate));
+      const requestedDays = Number(payload.totalDays) || 1;
+      const { freeDays, unpaidDays } = calculateLeaveBreakdown(
+        requestedDays,
+        quota.freeRemainingAfterPending
+      );
+
       const record = {
         id: `lv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         request_code: `LV-${Date.now().toString().slice(-6)}`,
@@ -102,7 +198,9 @@ export const leaveService = {
         leave_type: payload.leaveType,
         start_date: payload.startDate,
         end_date: payload.endDate,
-        total_days: Number(payload.totalDays) || 1,
+        total_days: requestedDays,
+        free_days: freeDays,
+        unpaid_days: unpaidDays,
         reason: payload.reason,
         status: 'Pending',
         admin_remarks: '',
@@ -114,7 +212,7 @@ export const leaveService = {
 
       if (isSupabaseConfigured && supabase) {
         try {
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from('leave_requests')
             .insert([
               {
@@ -128,15 +226,44 @@ export const leaveService = {
                 start_date: record.start_date,
                 end_date: record.end_date,
                 total_days: record.total_days,
+                free_days: record.free_days,
+                unpaid_days: record.unpaid_days,
                 reason: record.reason,
                 status: 'Pending',
               },
             ])
             .select()
             .single();
+
+          if (error) {
+            const retry = await supabase
+              .from('leave_requests')
+              .insert([
+                {
+                  request_code: record.request_code,
+                  employee_id: record.employee_id,
+                  employee_name: record.employee_name,
+                  employee_email: record.employee_email,
+                  district: record.district,
+                  mandal: record.mandal,
+                  leave_type: record.leave_type,
+                  start_date: record.start_date,
+                  end_date: record.end_date,
+                  total_days: record.total_days,
+                  reason: record.reason,
+                  status: 'Pending',
+                },
+              ])
+              .select()
+              .single();
+            data = retry.data;
+            error = retry.error;
+          }
+
           if (!error && data) {
-            upsertLocalItem(data);
-            return data;
+            const merged = { ...data, free_days: data.free_days ?? freeDays, unpaid_days: data.unpaid_days ?? unpaidDays };
+            upsertLocalItem(merged);
+            return merged;
           }
         } catch {
           // fall back to localStorage

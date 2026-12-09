@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS public.leave_requests (
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
   total_days INTEGER NOT NULL DEFAULT 1,
+  free_days INTEGER NOT NULL DEFAULT 0,
+  unpaid_days INTEGER NOT NULL DEFAULT 0,
   reason TEXT NOT NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'Pending',
   admin_remarks TEXT,
@@ -25,6 +27,9 @@ CREATE TABLE IF NOT EXISTS public.leave_requests (
 CREATE INDEX IF NOT EXISTS idx_leave_requests_emp ON public.leave_requests(employee_id);
 CREATE INDEX IF NOT EXISTS idx_leave_requests_status ON public.leave_requests(status);
 CREATE INDEX IF NOT EXISTS idx_leave_requests_dates ON public.leave_requests(start_date, end_date);
+
+ALTER TABLE public.leave_requests ADD COLUMN IF NOT EXISTS free_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.leave_requests ADD COLUMN IF NOT EXISTS unpaid_days INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
 

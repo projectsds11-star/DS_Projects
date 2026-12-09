@@ -13,6 +13,25 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const FALLBACK_DIR = path.resolve(__dirname, '../data');
 const FALLBACK_FILE = path.resolve(FALLBACK_DIR, 'leave_requests_fallback.json');
+const MONTHLY_FREE_LEAVE_LIMIT = 2;
+
+function computeMonthlyQuotaBreakdown(existingList, empId, startDate, requestedDays) {
+  const monthKey = String(startDate || '').slice(0, 7);
+  const cleanId = String(empId || '').toUpperCase();
+  const committedDays = (existingList || [])
+    .filter((r) => {
+      const rEmp = String(r.employee_id || '').toUpperCase();
+      const rMonth = String(r.start_date || '').slice(0, 7);
+      const rStatus = r.status || 'Pending';
+      return rEmp === cleanId && rMonth === monthKey && rStatus !== 'Rejected' && rStatus !== 'Cancelled';
+    })
+    .reduce((sum, r) => sum + (Number(r.total_days) || 0), 0);
+
+  const remainingFree = Math.max(0, MONTHLY_FREE_LEAVE_LIMIT - committedDays);
+  const freeDays = Math.min(requestedDays, remainingFree);
+  const unpaidDays = Math.max(0, requestedDays - freeDays);
+  return { monthKey, committedDays, remainingFree, freeDays, unpaidDays };
+}
 
 function ensureFallbackFile() {
   try {
@@ -69,14 +88,14 @@ export const getLeaveRequests = async (req, res) => {
 
     const { data, error } = await query;
     if (!error && Array.isArray(data)) {
-      return res.status(200).json({ success: true, data });
+      return res.status(200).json({ success: true, monthlyFreeLimit: MONTHLY_FREE_LEAVE_LIMIT, data });
     }
 
     const local = readFallback();
     const filtered = employeeId
       ? local.filter(l => (l.employee_id || '').toUpperCase() === employeeId.toUpperCase())
       : local;
-    return res.status(200).json({ success: true, data: filtered });
+    return res.status(200).json({ success: true, monthlyFreeLimit: MONTHLY_FREE_LEAVE_LIMIT, data: filtered });
   } catch (err) {
     console.error('[Leaves] getLeaveRequests error:', err);
     return res.status(500).json({ success: false, message: 'Failed to load leave requests.' });
@@ -137,6 +156,23 @@ export const applyLeave = async (req, res) => {
       ? Number(totalDays)
       : Math.max(1, Math.round((new Date(endDate) - new Date(startDate)) / 86400000) + 1);
 
+    let existingLeaves = [];
+    try {
+      const { data: dbLeaves, error: dbErr } = await supabaseAdmin
+        .from('leave_requests')
+        .select('employee_id, start_date, total_days, status')
+        .eq('employee_id', cleanEmpId);
+      if (!dbErr && Array.isArray(dbLeaves)) {
+        existingLeaves = dbLeaves;
+      } else {
+        existingLeaves = readFallback();
+      }
+    } catch {
+      existingLeaves = readFallback();
+    }
+
+    const quota = computeMonthlyQuotaBreakdown(existingLeaves, cleanEmpId, startDate, computedDays);
+
     const record = {
       request_code: requestCode,
       employee_id: cleanEmpId,
@@ -148,6 +184,8 @@ export const applyLeave = async (req, res) => {
       start_date: startDate,
       end_date: endDate,
       total_days: computedDays,
+      free_days: quota.freeDays,
+      unpaid_days: quota.unpaidDays,
       reason: reason.trim(),
       status: 'Pending',
       admin_remarks: '',
@@ -158,14 +196,26 @@ export const applyLeave = async (req, res) => {
     let savedRecord = { ...record, id: `lv_${Date.now()}` };
 
     try {
-      const { data, error } = await supabaseAdmin
+      let { data, error } = await supabaseAdmin
         .from('leave_requests')
         .insert([record])
         .select()
         .single();
 
+      if (error) {
+        // Retry without free_days/unpaid_days if migration columns aren't applied yet
+        const { free_days: _f, unpaid_days: _u, ...baseRecord } = record;
+        const retry = await supabaseAdmin
+          .from('leave_requests')
+          .insert([baseRecord])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
       if (!error && data) {
-        savedRecord = data;
+        savedRecord = { ...data, free_days: data.free_days ?? quota.freeDays, unpaid_days: data.unpaid_days ?? quota.unpaidDays };
       } else {
         const local = readFallback();
         local.unshift(savedRecord);
@@ -198,6 +248,7 @@ export const applyLeave = async (req, res) => {
                 <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold; width: 38%;">Request Code:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;"><code>${requestCode}</code></td></tr>
                 <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold;">Leave Type:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;"><strong>${record.leave_type}</strong></td></tr>
                 <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold;">Dates:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${startDate} to ${endDate} (<strong>${computedDays} Day${computedDays > 1 ? 's' : ''}</strong>)</td></tr>
+                <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold;">Monthly Quota (${quota.monthKey}):</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;"><strong>${quota.freeDays} Free</strong>${quota.unpaidDays > 0 ? ` + <strong style="color:#b45309;">${quota.unpaidDays} Unpaid (LOP)</strong>` : ''} <span style="color:#64748b;font-size:12px;">(Limit: ${MONTHLY_FREE_LEAVE_LIMIT} Free Leaves/Month)</span></td></tr>
                 <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold;">Area:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${candMandal || 'Field'}, ${candDistrict || 'AP'}</td></tr>
                 <tr><td style="padding: 8px; background: #f8fafc; font-weight: bold;">Reason:</td><td style="padding: 8px; border-bottom: 1px solid #f1f5f9;">${record.reason}</td></tr>
               </table>

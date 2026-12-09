@@ -14,7 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { liveDataService } from '../../services/liveDataService';
-import { leaveService } from '../../services/leaveService';
+import {
+  leaveService,
+  MONTHLY_FREE_LEAVE_LIMIT,
+  getMonthKey,
+  getMonthlyLeaveQuota,
+  calculateLeaveBreakdown,
+} from '../../services/leaveService';
 
 const LEAVE_TYPES = [
   'Casual Leave',
@@ -79,6 +85,19 @@ export default function EmployeeLeaves() {
   const [reason, setReason] = useState('');
 
   const totalDays = useMemo(() => calcDaysInclusive(startDate, endDate), [startDate, endDate]);
+  const selectedMonthKey = useMemo(() => getMonthKey(startDate), [startDate]);
+  const currentMonthQuota = useMemo(
+    () => getMonthlyLeaveQuota(leaves, currentEmpId, getMonthKey(todayStr)),
+    [leaves, currentEmpId, todayStr]
+  );
+  const selectedMonthQuota = useMemo(
+    () => getMonthlyLeaveQuota(leaves, currentEmpId, selectedMonthKey),
+    [leaves, currentEmpId, selectedMonthKey]
+  );
+  const requestBreakdown = useMemo(
+    () => calculateLeaveBreakdown(totalDays, selectedMonthQuota.freeRemainingAfterPending),
+    [totalDays, selectedMonthQuota.freeRemainingAfterPending]
+  );
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -203,6 +222,46 @@ export default function EmployeeLeaves() {
         </Button>
       </div>
 
+      {/* Monthly Free Leave Quota Banner (2 Free Leaves / Month) */}
+      <Card className="border-emerald-200 bg-gradient-to-r from-emerald-50/80 via-white to-sky-50/60">
+        <CardContent className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge className="bg-emerald-600 text-white font-semibold">
+                {MONTHLY_FREE_LEAVE_LIMIT} Free Leaves / Month Policy
+              </Badge>
+              <span className="text-xs font-mono text-slate-500">
+                Month: {currentMonthQuota.monthKey}
+              </span>
+            </div>
+            <p className="text-sm font-semibold text-slate-800">
+              Every employee receives {MONTHLY_FREE_LEAVE_LIMIT} paid free leaves per calendar month. Extra leave days are treated as Unpaid (LOP).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 text-center shrink-0">
+            <div className="bg-white rounded-xl border border-emerald-200 px-3 py-2">
+              <p className="text-[10px] uppercase font-semibold text-slate-500">Free Used</p>
+              <p className="text-lg font-bold text-slate-900">
+                {currentMonthQuota.freeUsed} / {MONTHLY_FREE_LEAVE_LIMIT}
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-emerald-200 px-3 py-2">
+              <p className="text-[10px] uppercase font-semibold text-slate-500">Free Left</p>
+              <p className="text-lg font-bold text-emerald-600">
+                {currentMonthQuota.freeRemaining}d
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-amber-200 px-3 py-2">
+              <p className="text-[10px] uppercase font-semibold text-slate-500">LOP Used</p>
+              <p className="text-lg font-bold text-amber-600">
+                {currentMonthQuota.unpaidApprovedDays}d
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
@@ -310,11 +369,29 @@ export default function EmployeeLeaves() {
                 </div>
               </div>
 
-              <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-medium">Calculated Leave Duration</span>
-                <span className="font-bold text-[#0f4c81] text-sm">
-                  {totalDays > 0 ? `${totalDays} ${totalDays === 1 ? 'Day' : 'Days'}` : 'Invalid Dates'}
-                </span>
+              <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600 font-medium">Calculated Leave Duration</span>
+                  <span className="font-bold text-[#0f4c81] text-sm">
+                    {totalDays > 0 ? `${totalDays} ${totalDays === 1 ? 'Day' : 'Days'}` : 'Invalid Dates'}
+                  </span>
+                </div>
+                {totalDays > 0 && (
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-200">
+                    <span className="text-slate-500">
+                      Quota ({selectedMonthKey} • {selectedMonthQuota.freeRemainingAfterPending} free left):
+                    </span>
+                    {requestBreakdown.unpaidDays > 0 ? (
+                      <span className="font-semibold text-amber-700">
+                        {requestBreakdown.freeDays} Free + {requestBreakdown.unpaidDays} Unpaid (LOP)
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-emerald-700">
+                        {requestBreakdown.freeDays} Free Leave{requestBreakdown.freeDays > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -364,7 +441,7 @@ export default function EmployeeLeaves() {
                     <tr className="border-b border-slate-200 text-slate-500 uppercase">
                       <th className="py-2.5 pr-3">Code / Type</th>
                       <th className="py-2.5 px-3">Dates</th>
-                      <th className="py-2.5 px-3">Days</th>
+                      <th className="py-2.5 px-3">Days / Quota</th>
                       <th className="py-2.5 px-3">Status</th>
                       <th className="py-2.5 px-3">Admin Remarks</th>
                       <th className="py-2.5 pl-3 text-right">Action</th>
@@ -383,7 +460,17 @@ export default function EmployeeLeaves() {
                             <div>{item.start_date}</div>
                             <div className="text-[11px] text-slate-400">to {item.end_date}</div>
                           </td>
-                          <td className="py-3 px-3 font-semibold text-slate-800">{item.total_days}d</td>
+                          <td className="py-3 px-3 font-semibold text-slate-800">
+                            <div>{item.total_days}d</div>
+                            {item.status !== 'Rejected' && item.status !== 'Cancelled' && (
+                              <div className="text-[10px] font-medium">
+                                <span className="text-emerald-700">{item.free_days ?? 0} Free</span>
+                                {Number(item.unpaid_days) > 0 && (
+                                  <span className="text-amber-700"> • {item.unpaid_days} LOP</span>
+                                )}
+                              </div>
+                            )}
+                          </td>
                           <td className="py-3 px-3">{getStatusBadge(item.status)}</td>
                           <td className="py-3 px-3 text-slate-600 max-w-[180px]">
                             {item.admin_remarks || <span className="text-slate-400">—</span>}
