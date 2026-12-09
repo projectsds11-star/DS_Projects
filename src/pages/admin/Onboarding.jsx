@@ -154,7 +154,11 @@ export default function Onboarding() {
                     <Icon className="h-3.5 w-3.5" />
                   </div>
                 </div>
-                <p className="text-2xl font-bold font-mono text-[var(--color-navy)] mt-2">{kpi.val}</p>
+                {isLoading ? (
+                  <div className="h-7 w-14 rounded-md bg-slate-200 animate-pulse mt-2" />
+                ) : (
+                  <p className="text-2xl font-bold font-mono text-[var(--color-navy)] mt-2">{kpi.val}</p>
+                )}
               </CardContent>
             </Card>
           );
@@ -223,7 +227,47 @@ export default function Onboarding() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredEmployees.map((emp) => (
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={`skeleton-${idx}`} className="animate-pulse">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-slate-200 shrink-0" />
+                        <div className="space-y-1.5">
+                          <div className="h-3.5 w-32 bg-slate-200 rounded" />
+                          <div className="h-2.5 w-20 bg-slate-100 rounded" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-16 bg-slate-200 rounded" />
+                        <div className="h-2.5 w-28 bg-slate-100 rounded" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="space-y-1.5">
+                        <div className="h-3 w-36 bg-slate-200 rounded" />
+                        <div className="h-2.5 w-24 bg-slate-100 rounded" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="h-3 w-20 bg-slate-200 rounded" />
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="h-6 w-28 bg-slate-200 rounded-full" />
+                    </td>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="h-8 w-20 bg-slate-200 rounded-xl" />
+                        <div className="h-8 w-24 bg-slate-200 rounded-xl" />
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <>
+                  {filteredEmployees.map((emp) => (
                 <tr key={emp.employeeId} className="hover:bg-slate-50/80 transition-colors">
                   <td className="px-4 py-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-3">
@@ -286,13 +330,15 @@ export default function Onboarding() {
                 </tr>
               ))}
 
-              {filteredEmployees.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-400">
-                    <Users className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                    <p className="font-medium text-sm">No employees match this filter</p>
-                  </td>
-                </tr>
+                  {filteredEmployees.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="text-center py-12 text-gray-400">
+                        <Users className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                        <p className="font-medium text-sm">No employees match this filter</p>
+                      </td>
+                    </tr>
+                  )}
+                </>
               )}
             </tbody>
           </table>

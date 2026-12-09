@@ -195,7 +195,47 @@ export default function OfferLetters() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {offers.map((offer) => (
+              {loading ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={`skeleton-${idx}`} className="animate-pulse">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="space-y-1.5">
+                        <div className="h-3 w-28 bg-slate-200 rounded" />
+                        <div className="h-3.5 w-36 bg-slate-200 rounded" />
+                        <div className="h-2.5 w-44 bg-slate-100 rounded" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-28 bg-slate-200 rounded" />
+                        <div className="h-2.5 w-24 bg-slate-100 rounded" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="h-3 w-20 bg-slate-200 rounded" />
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-24 bg-slate-200 rounded" />
+                        <div className="h-2.5 w-20 bg-slate-100 rounded" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="h-6 w-24 bg-slate-200 rounded-full" />
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="h-3 w-24 bg-slate-200 rounded" />
+                    </td>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="h-8 w-16 bg-slate-200 rounded-lg" />
+                        <div className="h-8 w-20 bg-slate-200 rounded-lg" />
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                offers.map((offer) => (
                 <tr
                   key={offer.id}
                   className="hover:bg-slate-50/80 transition-colors cursor-pointer"
@@ -263,7 +303,8 @@ export default function OfferLetters() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
 
               {offers.length === 0 && !loading && (
                 <tr>

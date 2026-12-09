@@ -92,7 +92,33 @@ export default function PendingOnboarding() {
 
       {/* Grid Cards of Pending Candidates */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {employees.map((emp) => (
+        {loading ? (
+          Array.from({ length: 6 }).map((_, idx) => (
+            <Card key={`skeleton-${idx}`} className="border border-[var(--color-border)] shadow-xs animate-pulse">
+              <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-slate-200 shrink-0" />
+                    <div className="space-y-1.5">
+                      <div className="h-3.5 w-32 bg-slate-200 rounded" />
+                      <div className="h-3 w-16 bg-slate-200 rounded" />
+                      <div className="h-2.5 w-20 bg-slate-100 rounded" />
+                    </div>
+                  </div>
+                  <div className="h-5 w-20 bg-slate-200 rounded-full" />
+                </div>
+                <div className="space-y-2 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                  <div className="h-3 w-full bg-slate-200 rounded" />
+                  <div className="h-3 w-3/4 bg-slate-200 rounded" />
+                  <div className="h-3 w-2/3 bg-slate-200 rounded" />
+                  <div className="h-3 w-1/2 bg-slate-200 rounded" />
+                </div>
+                <div className="h-8 w-full bg-slate-200 rounded-lg" />
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          employees.map((emp) => (
           <Card key={emp.employeeId} className="border border-[var(--color-border)] hover:border-[#00B4D8] transition-all shadow-xs">
             <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
               <div className="flex items-start justify-between gap-3">
@@ -136,7 +162,8 @@ export default function PendingOnboarding() {
               </Button>
             </CardContent>
           </Card>
-        ))}
+          ))
+        )}
 
         {employees.length === 0 && !loading && (
           <div className="col-span-full text-center py-16 bg-white rounded-xl border border-dashed border-gray-300">
