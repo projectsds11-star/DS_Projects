@@ -391,59 +391,6 @@ export default function AddEmployee() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // ── DUMMY DATA FILLER ──────────────────────────────────────────────────────
-  const fillDummyData = async () => {
-    const createDummyFile = (name, type) => {
-      const blob = new Blob(['dummy content'], { type });
-      return new File([blob], name, { type });
-    };
-
-    setValue('name', 'John Doe', { shouldValidate: true });
-    setValue('phone', '9876543210', { shouldValidate: true });
-    setValue('email', 'john.doe@example.com', { shouldValidate: true });
-    setValue('address', '123 Main St, Tech Park, City', { shouldValidate: true });
-    
-    setValue('qualification', 'B.Tech', { shouldValidate: true });
-    setValue('course', 'Computer Science', { shouldValidate: true });
-    setValue('university', 'JNTU', { shouldValidate: true });
-    setValue('year_of_passing', '2020', { shouldValidate: true });
-    
-    const aadhaarFormatted = formatAadhaar('123456789012');
-    setValue('aadhaar', aadhaarFormatted, { shouldValidate: true });
-    setValue('pan', 'ABCDE1234F', { shouldValidate: true });
-
-    setValue('accountHolderName', 'John Doe', { shouldValidate: true });
-    setValue('bankName', 'State Bank of India', { shouldValidate: true });
-    setValue('accountNumber', '123456789012', { shouldValidate: true });
-    setValue('reEnterAccountNumber', '123456789012', { shouldValidate: true });
-    setValue('ifsc', 'SBIN0001234', { shouldValidate: true });
-    setValue('branchName', 'Main Branch', { shouldValidate: true });
-
-    setValue('referenceName', 'Jane Doe', { shouldValidate: true });
-    setValue('referenceMobile', '9876543211', { shouldValidate: true });
-    setValue('relationship', 'Sister', { shouldValidate: true });
-
-    setValue('stateId', 'AP-STATE-01', { shouldValidate: true });
-
-    if (districts.length > 0) {
-      setValue('districtId', districts[0].name, { shouldValidate: true });
-      // We also need to fetch mandals to select one
-      const mList = await locationService.getMandalsByDistrict(districts[0].name);
-      setMandals(mList);
-      if (mList.length > 0) {
-        setValue('mandalId', mList[0].name, { shouldValidate: true });
-      }
-    }
-
-    const dummyImage = { file: createDummyFile('photo.jpg', 'image/jpeg'), preview: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2RkZCIvPjwvc3ZnPg==' };
-    const dummyPdf = { file: createDummyFile('doc.pdf', 'application/pdf'), name: 'doc.pdf', size: 1024, type: 'application/pdf' };
-    
-    setPhoto(dummyImage);
-    setPassbook(dummyPdf);
-    setAadhaarDocument(dummyPdf);
-    setPanDocument(dummyPdf);
-  };
-
   // ── SUBMIT — actual employee creation / update ─────────────────────────────
   const handleSubmit_ = async () => {
     setStep('submitting');
@@ -1153,16 +1100,8 @@ export default function AddEmployee() {
         </Button>
         <Button
           type="button"
-          variant="outline"
-          onClick={fillDummyData}
-          className="w-full sm:w-auto h-12 px-8 rounded-xl border-dashed border-orange-300 text-orange-600 hover:bg-orange-50 bg-orange-50/50 font-bold order-3 sm:order-2"
-        >
-          Fill Dummy Data
-        </Button>
-        <Button
-          type="button"
           onClick={handlePreview}
-          className="w-full sm:w-auto h-12 px-8 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/40 font-bold tracking-wide order-1 sm:order-3"
+          className="w-full sm:w-auto h-12 px-8 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/40 font-bold tracking-wide order-1 sm:order-2"
         >
           <Eye className="h-5 w-5 mr-2" />
           Preview &amp; Review
