@@ -268,6 +268,31 @@ export default function WorkManagement() {
     setTasks(freshTasks);
   };
 
+  const isReportAccepted = (r) =>
+    r.status === 'Accepted' || r.status === 'Approved' || r.status === 'Verified';
+
+  const pendingReportsCount = (dailyReports || []).filter(
+    (r) => !isReportAccepted(r)
+  ).length;
+
+  const filteredDailyReports = (dailyReports || []).filter((report) => {
+    const q = dailySearchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (report.employee_name || '').toLowerCase().includes(q) ||
+      (report.employee_id || '').toLowerCase().includes(q) ||
+      (report.work_date || '').toLowerCase().includes(q) ||
+      (report.district || '').toLowerCase().includes(q) ||
+      (report.mandal || '').toLowerCase().includes(q) ||
+      (report.report_code || '').toLowerCase().includes(q);
+    const accepted = isReportAccepted(report);
+    const matchesStatus =
+      dailyStatusFilter === 'All' ||
+      (dailyStatusFilter === 'Accepted' && accepted) ||
+      (dailyStatusFilter === 'Pending' && !accepted);
+    return matchesSearch && matchesStatus;
+  });
+
   const filteredTasks = tasks.filter(task => {
     const matchesSearch = (task.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                           (task.task_code || task.id || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
