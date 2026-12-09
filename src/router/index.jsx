@@ -37,6 +37,7 @@ import Settings from '../pages/admin/Settings';
 import EmployeeDashboard from '../pages/employee/Dashboard';
 import EmployeeProfile from '../pages/employee/Profile';
 import MyWork from '../pages/employee/MyWork';
+import FieldDataCollector from '../pages/employee/FieldDataCollector';
 import EmployeeAttendance from '../pages/employee/Attendance';
 import Documents from '../pages/employee/Documents';
 import EmployeeNotifications from '../pages/employee/Notifications';
@@ -141,6 +142,7 @@ const router = createBrowserRouter([
       { path: 'dashboard', element: <EmployeeDashboard /> },
       { path: 'profile', element: <EmployeeProfile /> },
       { path: 'work', element: <MyWork /> },
+      { path: 'field-collector', element: <FieldDataCollector /> },
       { path: 'attendance', element: <EmployeeAttendance /> },
       { path: 'documents', element: <Documents /> },
       { path: 'notifications', element: <EmployeeNotifications /> },

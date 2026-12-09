@@ -6,6 +6,7 @@ import {
   ClipboardList, 
   Clock, 
   FileText,
+  FileSpreadsheet,
   Bell, 
   Settings, 
   Menu, 
@@ -104,6 +105,7 @@ export default function EmployeeLayout() {
   const navItems = [
     { name: 'Dashboard', path: '/employee/dashboard', icon: LayoutDashboard, badge: null },
     { name: 'My Work', path: '/employee/work', icon: ClipboardList, badge: dueTasksCount > 0 ? `${dueTasksCount} Due` : null },
+    { name: 'Field Data Collector', path: '/employee/field-collector', icon: FileSpreadsheet, badge: null },
     { name: 'Attendance', path: '/employee/attendance', icon: Clock, badge: null },
     { name: 'Documents', path: '/employee/documents', icon: FileText, badge: null },
     { name: 'Profile', path: '/employee/profile', icon: User, badge: null },
