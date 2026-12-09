@@ -496,8 +496,8 @@ export const offerService = {
         const offerNum = `DS/OFF/${new Date().getFullYear()}/${cleanEmpId}_${randomSuffix}`;
         const generatedPassword = `DS@${idNumber}!2026`;
 
-        const basicSalary = Number(payload.salary?.basic) || 25000;
-        const travelAllowance = Number(payload.salary?.travel) || 5000;
+        const basicSalary = Number(payload.salary?.basic ?? 25000);
+        const travelAllowance = Number(payload.salary?.travel ?? 0);
         const incentive = Number(payload.salary?.incentive) || 0;
         const otherAllowance = Number(payload.salary?.other) || 0;
         const monthlyTotal = basicSalary + travelAllowance + incentive + otherAllowance;

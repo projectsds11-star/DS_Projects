@@ -350,8 +350,8 @@ export const sendOnboardingCompletionEmail = async (req, res) => {
   const systemPassword = password || `DS@${idNumber}!2026`;
 
   // Salary / CTC formatted accurately
-  const basicNum = Number(salary?.basic) || 25000;
-  const travelNum = Number(salary?.travel) || 5000;
+  const basicNum = Number(salary?.basic ?? 25000);
+  const travelNum = Number(salary?.travel ?? 0);
   const incentiveNum = Number(salary?.incentive) || 0;
   const otherNum = Number(salary?.other) || 0;
   const monthlyTotalNum = Number(salary?.monthlyTotal) || (basicNum + travelNum + incentiveNum + otherNum);

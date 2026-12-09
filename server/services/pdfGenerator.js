@@ -70,8 +70,8 @@ export function generateOfferLetterPDF(offerData) {
         email = '', phone = '',
       } = offerData;
 
-      const basicNum    = Number(basic_salary    || salary.basic        || 25000);
-      const travelNum   = Number(travel_allowance || salary.travel       || 5000);
+      const basicNum    = Number(basic_salary    ?? salary.basic        ?? 25000);
+      const travelNum   = Number(travel_allowance ?? salary.travel      ?? 0);
       const incentiveNum= Number(incentive        || salary.incentive    || 0);
       const otherNum    = Number(other_allowance  || salary.other        || 0);
       const monthlyNum  = Number(monthly_total    || salary.monthlyTotal || basicNum + travelNum + incentiveNum + otherNum);

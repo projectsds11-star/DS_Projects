@@ -117,8 +117,8 @@ export const createOffer = async (req, res) => {
     const randomSuffix = Math.floor(100 + Math.random() * 900);
     const offerNum = `DS/OFF/${new Date().getFullYear()}/${cleanEmpId}_${randomSuffix}`;
 
-    const basicSalary = Number(salary?.basic) || 25000;
-    const travelAllowance = Number(salary?.travel) || 5000;
+    const basicSalary = Number(salary?.basic ?? 25000);
+    const travelAllowance = salary?.travel !== undefined && salary?.travel !== null ? Number(salary.travel) : 0;
     const incentive = Number(salary?.incentive) || 0;
     const otherAllowance = Number(salary?.other) || 0;
     const monthlyTotal = basicSalary + travelAllowance + incentive + otherAllowance;
@@ -657,8 +657,8 @@ export const resendOffer = async (req, res) => {
     const portalUrl = `${baseUrl.replace(/\/$/, '')}/employee/login`;
     const forgotPasswordUrl = `${baseUrl.replace(/\/$/, '')}/employee/forgot-password?id=${encodeURIComponent(empId)}`;
 
-    const basicSalary = Number(offer.basic_salary) || 25000;
-    const travelAllowance = Number(offer.travel_allowance) || 5000;
+    const basicSalary = Number(offer.basic_salary ?? 25000);
+    const travelAllowance = Number(offer.travel_allowance ?? 0);
     const incentive = Number(offer.incentive) || 0;
     const otherAllowance = Number(offer.other_allowance) || 0;
     const monthlyTotal = Number(offer.monthly_total) || (basicSalary + travelAllowance + incentive + otherAllowance);

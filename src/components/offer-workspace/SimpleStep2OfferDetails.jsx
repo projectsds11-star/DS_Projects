@@ -33,6 +33,7 @@ export default function SimpleStep2OfferDetails({
   const employeeEmail = watch('email') || selectedEmployee?.email || 'email@example.com';
   const position = watch('position') || 'District Co-ordinator';
   const isDistrictRole = position.toLowerCase().includes('district');
+  const isOfficeStaff = position.toLowerCase().includes('office staff');
 
   const basicSalary = Number(watch('salary.basic')) || 0;
   const monthlyAllowance = Number(watch('salary.travel')) || 0;
@@ -242,7 +243,7 @@ export default function SimpleStep2OfferDetails({
             Monthly Compensation Breakdown Schedule
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className={cn('grid grid-cols-1 gap-3.5', isOfficeStaff ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
             {/* Component 1: Basic Monthly Salary */}
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
               <div>
@@ -255,31 +256,33 @@ export default function SimpleStep2OfferDetails({
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">₹</span>
                 <input
                   type="number"
-                  placeholder="25000"
+                  placeholder={isOfficeStaff ? '13000' : '25000'}
                   {...register('salary.basic', { valueAsNumber: true })}
                   className={cn(INPUT_CLASS, 'pl-7 h-10 font-bold text-slate-900')}
                 />
               </div>
             </div>
 
-            {/* Component 2: Work / Mobility Allowance */}
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-              <div>
-                <label className="block text-xs font-bold text-slate-900">
-                  {isDistrictRole ? 'District Work Allowance' : 'Field Work Allowance'}
-                </label>
-                <p className="text-[10px] text-slate-500">Field Work & Mobility Allowance</p>
+            {/* Component 2: Work / Mobility Allowance (Field Roles Only) */}
+            {!isOfficeStaff && (
+              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-900">
+                    {isDistrictRole ? 'District Work Allowance' : 'Field Work Allowance'}
+                  </label>
+                  <p className="text-[10px] text-slate-500">Field Work & Mobility Allowance</p>
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">₹</span>
+                  <input
+                    type="number"
+                    placeholder="5000"
+                    {...register('salary.travel', { valueAsNumber: true })}
+                    className={cn(INPUT_CLASS, 'pl-7 h-10 font-bold text-slate-900')}
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">₹</span>
-                <input
-                  type="number"
-                  placeholder="5000"
-                  {...register('salary.travel', { valueAsNumber: true })}
-                  className={cn(INPUT_CLASS, 'pl-7 h-10 font-bold text-slate-900')}
-                />
-              </div>
-            </div>
+            )}
 
             {/* Component 3: Statutory Contributions (ESI & PF) */}
             <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
