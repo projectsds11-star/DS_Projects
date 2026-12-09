@@ -1,9 +1,49 @@
-import React, { Suspense, lazy } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { createBrowserRouter, Navigate, useRouteError } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
 import EmployeeLayout from '../layouts/EmployeeLayout';
 import AdminProtectedRoute from '../components/auth/AdminProtectedRoute';
 import EmployeeProtectedRoute from '../components/auth/EmployeeProtectedRoute';
+import { attemptChunkReload, isChunkLoadError, lazyWithRetry } from '../utils/chunkRecovery';
+
+// Clean Error Boundary for route & lazy chunk recovery
+function RouteErrorBoundary() {
+  const error = useRouteError();
+  const isChunkErr = isChunkLoadError(error);
+
+  useEffect(() => {
+    if (isChunkErr) {
+      attemptChunkReload();
+    }
+  }, [isChunkErr]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-6 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0f4c81] mx-auto flex items-center justify-center font-extrabold text-xl border border-sky-100">
+          DS
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900">
+            {isChunkErr ? 'New Update Available' : 'Something went wrong'}
+          </h2>
+          <p className="text-sm text-slate-600">
+            {isChunkErr
+              ? 'A newer version of DS Projects was deployed. Click below to load the latest version.'
+              : 'An unexpected error occurred while loading this page.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="w-full py-2.5 px-4 rounded-xl bg-[#0f4c81] hover:bg-[#0c3c66] text-white text-sm font-semibold transition cursor-pointer"
+        >
+          Reload Page
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // Lightweight route fallback spinner
 function PageLoader() {
@@ -25,52 +65,53 @@ function withSuspense(Component) {
   );
 }
 
-// Auth & Public Pages (Lazy Loaded)
-const AdminLogin = lazy(() => import('../pages/auth/AdminLogin'));
-const EmployeeLogin = lazy(() => import('../pages/auth/EmployeeLogin'));
-const EmployeeForgotPassword = lazy(() => import('../pages/auth/EmployeeForgotPassword'));
-const AccountActivation = lazy(() => import('../pages/auth/AccountActivation'));
-const JobApplication = lazy(() => import('../pages/public/JobApplication'));
+// Auth & Public Pages (Lazy Loaded with Chunk Retry)
+const AdminLogin = lazyWithRetry(() => import('../pages/auth/AdminLogin'));
+const EmployeeLogin = lazyWithRetry(() => import('../pages/auth/EmployeeLogin'));
+const EmployeeForgotPassword = lazyWithRetry(() => import('../pages/auth/EmployeeForgotPassword'));
+const AccountActivation = lazyWithRetry(() => import('../pages/auth/AccountActivation'));
+const JobApplication = lazyWithRetry(() => import('../pages/public/JobApplication'));
 
-// Admin Pages (Lazy Loaded)
-const AdminDashboard = lazy(() => import('../pages/admin/Dashboard'));
-const Employees = lazy(() => import('../pages/admin/Employees'));
-const AddEmployee = lazy(() => import('../pages/admin/AddEmployee'));
-const EmployeeDetail = lazy(() => import('../pages/admin/EmployeeDetail'));
-const Agencies = lazy(() => import('../pages/admin/Agencies'));
-const AddAgency = lazy(() => import('../pages/admin/AddAgency'));
-const JobApplications = lazy(() => import('../pages/admin/JobApplications'));
+// Admin Pages (Lazy Loaded with Chunk Retry)
+const AdminDashboard = lazyWithRetry(() => import('../pages/admin/Dashboard'));
+const Employees = lazyWithRetry(() => import('../pages/admin/Employees'));
+const AddEmployee = lazyWithRetry(() => import('../pages/admin/AddEmployee'));
+const EmployeeDetail = lazyWithRetry(() => import('../pages/admin/EmployeeDetail'));
+const Agencies = lazyWithRetry(() => import('../pages/admin/Agencies'));
+const AddAgency = lazyWithRetry(() => import('../pages/admin/AddAgency'));
+const JobApplications = lazyWithRetry(() => import('../pages/admin/JobApplications'));
 
-// Onboarding Module Pages (Lazy Loaded)
-const Onboarding = lazy(() => import('../pages/admin/Onboarding'));
-const PendingOnboarding = lazy(() => import('../pages/admin/PendingOnboarding'));
-const CreateJobOffer = lazy(() => import('../pages/admin/CreateJobOffer'));
-const OfferLetters = lazy(() => import('../pages/admin/OfferLetters'));
-const OnboardingDetail = lazy(() => import('../pages/admin/OnboardingDetail'));
-const TemplateManager = lazy(() => import('../pages/admin/TemplateManager'));
-const EmailHistory = lazy(() => import('../pages/admin/EmailHistory'));
+// Onboarding Module Pages (Lazy Loaded with Chunk Retry)
+const Onboarding = lazyWithRetry(() => import('../pages/admin/Onboarding'));
+const PendingOnboarding = lazyWithRetry(() => import('../pages/admin/PendingOnboarding'));
+const CreateJobOffer = lazyWithRetry(() => import('../pages/admin/CreateJobOffer'));
+const OfferLetters = lazyWithRetry(() => import('../pages/admin/OfferLetters'));
+const OnboardingDetail = lazyWithRetry(() => import('../pages/admin/OnboardingDetail'));
+const TemplateManager = lazyWithRetry(() => import('../pages/admin/TemplateManager'));
+const EmailHistory = lazyWithRetry(() => import('../pages/admin/EmailHistory'));
 
-const WorkManagement = lazy(() => import('../pages/admin/WorkManagement'));
-const Attendance = lazy(() => import('../pages/admin/Attendance'));
-const LeaveManagement = lazy(() => import('../pages/admin/LeaveManagement'));
-const Reports = lazy(() => import('../pages/admin/Reports'));
-const AdminNotifications = lazy(() => import('../pages/admin/Notifications'));
-const Settings = lazy(() => import('../pages/admin/Settings'));
+const WorkManagement = lazyWithRetry(() => import('../pages/admin/WorkManagement'));
+const Attendance = lazyWithRetry(() => import('../pages/admin/Attendance'));
+const LeaveManagement = lazyWithRetry(() => import('../pages/admin/LeaveManagement'));
+const Reports = lazyWithRetry(() => import('../pages/admin/Reports'));
+const AdminNotifications = lazyWithRetry(() => import('../pages/admin/Notifications'));
+const Settings = lazyWithRetry(() => import('../pages/admin/Settings'));
 
-// Employee Pages (Lazy Loaded)
-const EmployeeDashboard = lazy(() => import('../pages/employee/Dashboard'));
-const EmployeeProfile = lazy(() => import('../pages/employee/Profile'));
-const MyWork = lazy(() => import('../pages/employee/MyWork'));
-const FieldDataCollector = lazy(() => import('../pages/employee/FieldDataCollector'));
-const EmployeeAttendance = lazy(() => import('../pages/employee/Attendance'));
-const EmployeeLeaves = lazy(() => import('../pages/employee/Leaves'));
-const Documents = lazy(() => import('../pages/employee/Documents'));
-const EmployeeNotifications = lazy(() => import('../pages/employee/Notifications'));
-const EmployeeSettings = lazy(() => import('../pages/employee/Settings'));
+// Employee Pages (Lazy Loaded with Chunk Retry)
+const EmployeeDashboard = lazyWithRetry(() => import('../pages/employee/Dashboard'));
+const EmployeeProfile = lazyWithRetry(() => import('../pages/employee/Profile'));
+const MyWork = lazyWithRetry(() => import('../pages/employee/MyWork'));
+const FieldDataCollector = lazyWithRetry(() => import('../pages/employee/FieldDataCollector'));
+const EmployeeAttendance = lazyWithRetry(() => import('../pages/employee/Attendance'));
+const EmployeeLeaves = lazyWithRetry(() => import('../pages/employee/Leaves'));
+const Documents = lazyWithRetry(() => import('../pages/employee/Documents'));
+const EmployeeNotifications = lazyWithRetry(() => import('../pages/employee/Notifications'));
+const EmployeeSettings = lazyWithRetry(() => import('../pages/employee/Settings'));
 
 const router = createBrowserRouter([
   {
     path: '/',
+    errorElement: <RouteErrorBoundary />,
     element: (() => {
       const hostname = window.location.hostname;
       if (hostname.includes('candidate') || hostname.includes('employee')) {
@@ -82,35 +123,43 @@ const router = createBrowserRouter([
   {
     path: '/admin/login',
     element: withSuspense(AdminLogin),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/employee/login',
     element: withSuspense(EmployeeLogin),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/employee/forgot-password',
     element: withSuspense(EmployeeForgotPassword),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/activate-account',
     element: withSuspense(AccountActivation),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/apply',
     element: withSuspense(JobApplication),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/job-application',
     element: withSuspense(JobApplication),
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: '/careers',
     element: withSuspense(JobApplication),
+    errorElement: <RouteErrorBoundary />,
   },
 
   // ── Admin Portal (ALL routes protected) ──────────────────────
   {
     path: '/admin',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <AdminProtectedRoute>
         <AdminLayout />
@@ -157,6 +206,7 @@ const router = createBrowserRouter([
   // ── Employee Portal (ALL routes protected) ───────────────────
   {
     path: '/employee',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <EmployeeProtectedRoute>
         <EmployeeLayout />
