@@ -304,6 +304,10 @@ export default function WorkManagement() {
     (r) => !isReportAccepted(r)
   ).length;
 
+  const submittedTasksCount = (tasks || []).filter(
+    (t) => t.status === 'Submitted'
+  ).length;
+
   const filteredDailyReports = (dailyReports || []).filter((report) => {
     const q = dailySearchTerm.trim().toLowerCase();
     const matchesSearch =
@@ -368,6 +372,15 @@ export default function WorkManagement() {
             <span className="inline-flex items-center text-xs font-bold bg-[#D8F5FA] text-blue-800 px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-2xs border border-blue-200/50">
               {dailyReports.length} Daily Sheets Submitted
             </span>
+            {submittedTasksCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('list')}
+                className="inline-flex items-center text-xs font-bold bg-indigo-100 text-indigo-800 hover:bg-indigo-200 px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-2xs border border-indigo-200 cursor-pointer"
+              >
+                {submittedTasksCount} Task Report{submittedTasksCount > 1 ? 's' : ''} Pending Review
+              </button>
+            )}
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">Review candidate daily Excel field reports, inspect visited enterprise counts, and verify sheets.</p>
         </div>
@@ -401,6 +414,13 @@ export default function WorkManagement() {
           >
             <ClipboardList size={14} />
             <span>Work Tasks Dossier</span>
+            {submittedTasksCount > 0 && (
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                activeTab === 'list' ? 'bg-[#E63946] text-white' : 'bg-indigo-100 text-indigo-800'
+              }`}>
+                {submittedTasksCount} Review
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -1182,7 +1202,7 @@ export default function WorkManagement() {
               )}
 
               {/* Submitted Field Report Section */}
-              <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-200/70 space-y-2">
+              <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-200/70 space-y-2.5">
                 <span className="font-bold text-indigo-950 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
                   <FileText size={12} className="text-[#E63946]" />
                   <span>Submitted Field Report</span>
@@ -1190,6 +1210,38 @@ export default function WorkManagement() {
                 <p className="text-slate-800 leading-relaxed font-medium bg-white p-3 rounded-xl border border-indigo-100">
                   {reviewTask.report_summary || 'No report remarks logged yet.'}
                 </p>
+
+                {reviewTask.report_attachments && Array.isArray(reviewTask.report_attachments) && reviewTask.report_attachments.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider block">
+                      Employee Uploaded Proof / Sheets ({reviewTask.report_attachments.length})
+                    </span>
+                    {reviewTask.report_attachments.map((file, idx) => {
+                      const cat = getFileCategory(file.name, file.type);
+                      return (
+                        <div key={idx} className="flex items-center justify-between p-2 bg-white rounded-xl border border-indigo-200 text-xs">
+                          <div className="flex items-center gap-2 min-w-0 pr-2">
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold border shrink-0 ${cat.bg}`}>
+                              {cat.label}
+                            </span>
+                            <span className="font-semibold text-slate-800 truncate" title={file.name}>{file.name}</span>
+                            {file.size && <span className="text-[10px] text-slate-400 shrink-0">({file.size})</span>}
+                          </div>
+                          {file.url && (
+                            <a
+                              href={file.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0"
+                            >
+                              <Download size={11} /> Download
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">

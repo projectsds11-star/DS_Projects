@@ -281,12 +281,15 @@ export const liveDataService = {
     const now = new Date().toISOString();
     if (isSupabaseConfigured) {
       try {
-        await supabase.from('work_tasks').update({
+        const { error } = await supabase.from('work_tasks').update({
           status: 'Submitted',
           report_summary: reportSummary,
-          attachments,
+          report_attachments: attachments,
           submitted_at: now
         }).eq('task_code', taskCode);
+        if (error) {
+          console.warn('Supabase submitWorkReport error:', error);
+        }
       } catch (err) {
         console.warn('Supabase submitWorkReport error:', err);
       }
@@ -297,7 +300,7 @@ export const liveDataService = {
         ..._workTasks[idx],
         status: 'Submitted',
         report_summary: reportSummary,
-        attachments,
+        report_attachments: attachments,
         submitted_at: now
       };
     }
