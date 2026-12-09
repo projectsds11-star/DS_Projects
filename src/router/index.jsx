@@ -52,6 +52,7 @@ const EmailHistory = lazy(() => import('../pages/admin/EmailHistory'));
 
 const WorkManagement = lazy(() => import('../pages/admin/WorkManagement'));
 const Attendance = lazy(() => import('../pages/admin/Attendance'));
+const LeaveManagement = lazy(() => import('../pages/admin/LeaveManagement'));
 const Reports = lazy(() => import('../pages/admin/Reports'));
 const AdminNotifications = lazy(() => import('../pages/admin/Notifications'));
 const Settings = lazy(() => import('../pages/admin/Settings'));
@@ -62,6 +63,7 @@ const EmployeeProfile = lazy(() => import('../pages/employee/Profile'));
 const MyWork = lazy(() => import('../pages/employee/MyWork'));
 const FieldDataCollector = lazy(() => import('../pages/employee/FieldDataCollector'));
 const EmployeeAttendance = lazy(() => import('../pages/employee/Attendance'));
+const EmployeeLeaves = lazy(() => import('../pages/employee/Leaves'));
 const Documents = lazy(() => import('../pages/employee/Documents'));
 const EmployeeNotifications = lazy(() => import('../pages/employee/Notifications'));
 const EmployeeSettings = lazy(() => import('../pages/employee/Settings'));
@@ -145,6 +147,7 @@ const router = createBrowserRouter([
 
       { path: 'work', element: withSuspense(WorkManagement) },
       { path: 'attendance', element: withSuspense(Attendance) },
+      { path: 'leaves', element: withSuspense(LeaveManagement) },
       { path: 'reports', element: withSuspense(Reports) },
       { path: 'notifications', element: withSuspense(AdminNotifications) },
       { path: 'settings', element: withSuspense(Settings) },
@@ -166,6 +169,7 @@ const router = createBrowserRouter([
       { path: 'work', element: withSuspense(MyWork) },
       { path: 'field-collector', element: withSuspense(FieldDataCollector) },
       { path: 'attendance', element: withSuspense(EmployeeAttendance) },
+      { path: 'leaves', element: withSuspense(EmployeeLeaves) },
       { path: 'documents', element: withSuspense(Documents) },
       { path: 'notifications', element: withSuspense(EmployeeNotifications) },
       { path: 'settings', element: withSuspense(EmployeeSettings) },
