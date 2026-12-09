@@ -99,19 +99,21 @@ export const employeeService = {
     try {
       const { data, error } = await supabase
         .from('employees')
-        .select('employee_id')
-        .is('deleted_at', null);
+        .select('employee_id');
 
       if (!error && data) {
-        let maxNum = 0;
+        const usedNums = new Set();
         data.forEach(row => {
           const match = (row.employee_id || '').match(/^DS-(\d+)$/i);
           if (match) {
             const num = parseInt(match[1], 10);
-            if (!isNaN(num) && num > maxNum) maxNum = num;
+            if (!isNaN(num) && num >= 1) usedNums.add(num);
           }
         });
-        const nextNum = maxNum + 1;
+        let nextNum = 1;
+        while (usedNums.has(nextNum)) {
+          nextNum++;
+        }
         return `DS-${nextNum < 1000 ? String(nextNum).padStart(3, '0') : nextNum}`;
       }
     } catch {}

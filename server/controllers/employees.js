@@ -524,15 +524,18 @@ export const createEmployee = async (req, res) => {
       .select('employee_id');
 
     if (!fetchIdErr && allEmps) {
-      let maxNum = 0;
+      const usedNums = new Set();
       allEmps.forEach(e => {
         const match = (e.employee_id || '').match(/^DS-(\d+)$/i);
         if (match) {
           const n = parseInt(match[1], 10);
-          if (!isNaN(n) && n > maxNum) maxNum = n;
+          if (!isNaN(n) && n >= 1) usedNums.add(n);
         }
       });
-      const nextNum = maxNum + 1;
+      let nextNum = 1;
+      while (usedNums.has(nextNum)) {
+        nextNum++;
+      }
       employeeId = `DS-${nextNum < 1000 ? String(nextNum).padStart(3, '0') : nextNum}`;
     }
   } catch (idCalcErr) {
