@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { applicationService } from '../../services/applicationService';
 import { Button } from '../../components/ui/Button';
-import { COMPANY_INFO } from '../../data/companyInfo';
+import { printApplicationAsPDF } from '../../utils/printApplicationPdf';
 
 const STATUS_CONFIG = {
   submitted: { label: 'New Submitted', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', icon: Clock },
@@ -624,11 +624,11 @@ export default function JobApplications() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => window.print()}
+                  onClick={() => printApplicationAsPDF(selectedApp, officeForm)}
                   className="gap-1.5 text-xs h-9"
                 >
                   <Printer size={14} />
-                  <span>Print Form</span>
+                  <span>Print / Save as PDF</span>
                 </Button>
               </div>
 
