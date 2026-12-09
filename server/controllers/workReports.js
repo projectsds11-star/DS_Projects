@@ -419,3 +419,136 @@ export const getDailyWorkReports = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Internal server error.' });
   }
 };
+
+/**
+ * POST /api/work-reports/task-assigned
+ * Sends an email notification to the employee when Admin assigns a Daily Work task.
+ */
+export const sendTaskAssignedEmail = async (req, res) => {
+  try {
+    const {
+      taskCode,
+      title,
+      description,
+      priority,
+      dueDate,
+      employeeId,
+      locationName,
+      district,
+      mandal,
+      attachmentsCount = 0,
+    } = req.body || {};
+
+    if (!employeeId || !title) {
+      return res.status(400).json({ success: false, message: 'Employee ID and task title are required.' });
+    }
+
+    const { data: emp, error: empErr } = await supabaseAdmin
+      .from('employees')
+      .select('full_name, email, district, mandal')
+      .eq('employee_id', employeeId)
+      .maybeSingle();
+
+    if (empErr || !emp || !emp.email) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee email not found for notification.',
+      });
+    }
+
+    const empName = emp.full_name || employeeId;
+    const empEmail = emp.email.trim();
+    const targetLoc = locationName || `${mandal || emp.mandal || ''}, ${district || emp.district || 'Andhra Pradesh'}`.replace(/^,\s*/, '');
+    const portalUrl = 'https://candidate.dsprojectss.com/employee/work';
+
+    const priorityColor =
+      priority === 'High' ? '#dc2626' : priority === 'Medium' ? '#d97706' : '#2563eb';
+
+    const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px; }
+    .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+    .header { background: #0A192F; color: #ffffff; padding: 24px; }
+    .header h2 { margin: 0; font-size: 20px; font-weight: 700; color: #ffffff; }
+    .header p { margin: 4px 0 0; color: #38bdf8; font-size: 13px; font-weight: 600; }
+    .body { padding: 24px; color: #334155; line-height: 1.6; font-size: 14px; }
+    .badge { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px; text-transform: uppercase; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; }
+    th { text-align: left; padding: 10px 12px; background: #f1f5f9; color: #475569; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    .btn { display: inline-block; background: #E63946; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; font-size: 13px; }
+    .footer { padding: 16px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h2>DS PROJECTS PRIVATE LIMITED</h2>
+      <p>New Daily Field Work Assignment</p>
+    </div>
+    <div class="body">
+      <div class="badge">New Task Assigned: ${taskCode || 'WORK'}</div>
+      <p>Dear <strong>${empName}</strong> (<code>${employeeId}</code>),</p>
+      <p>A new daily field work task has been assigned to you by the DS Projects Administration. Please review the details below and begin field execution:</p>
+
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Assignment Details</th>
+        </tr>
+        <tr>
+          <td><strong>Task Code</strong></td>
+          <td><code>${taskCode || 'N/A'}</code></td>
+        </tr>
+        <tr>
+          <td><strong>Task Title</strong></td>
+          <td><strong>${title}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Priority</strong></td>
+          <td><strong style="color: ${priorityColor};">${priority || 'Medium'}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Due Date</strong></td>
+          <td><strong>${dueDate || 'Today'}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Target Location</strong></td>
+          <td>${targetLoc}</td>
+        </tr>
+        ${attachmentsCount > 0 ? `<tr><td><strong>Reference Files</strong></td><td>${attachmentsCount} attachment(s) available in portal</td></tr>` : ''}
+      </table>
+
+      ${description ? `<div style="background: #f8fafc; border-left: 4px solid #0A192F; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13px;"><strong>Instructions &amp; Scope:</strong><br/>${description}</div>` : ''}
+
+      <div style="text-align: center; margin: 22px 0;">
+        <a href="${portalUrl}" class="btn" target="_blank">Open My Daily Work Portal</a>
+      </div>
+    </div>
+    <div class="footer">
+      DS Projects Private Limited &bull; RRR Complex, Ongole, Andhra Pradesh &bull; projectsds11@gmail.com
+    </div>
+  </div>
+</body>
+</html>
+    `;
+
+    const transporter = getTransporter();
+    await transporter.sendMail({
+      from: `"DS Projects Operations" <${process.env.EMAIL_USER || 'projectsds11@gmail.com'}>`,
+      to: empEmail,
+      subject: `📌 New Field Work Assigned: ${title} (${taskCode || 'Task'})`,
+      html,
+    });
+
+    console.log(`[sendTaskAssignedEmail] Task email sent to ${empEmail} (${employeeId})`);
+    return res.status(200).json({ success: true, emailedTo: empEmail });
+  } catch (err) {
+    console.error('Error sending task assignment email:', err);
+    return res.status(500).json({ success: false, message: 'Failed to send task assignment email.' });
+  }
+};

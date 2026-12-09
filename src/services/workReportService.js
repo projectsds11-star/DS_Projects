@@ -236,4 +236,25 @@ export const workReportService = {
       return [];
     }
   },
+
+  /**
+   * Notify assigned employee via email when Admin dispatches a Daily Work task
+   */
+  async notifyTaskAssigned(payload) {
+    const apiBase = getApiBase();
+    try {
+      const res = await fetch(`${apiBase}/api/work-reports/task-assigned`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+      return { success: false };
+    } catch (e) {
+      console.warn('Could not send task assignment email:', e);
+      return { success: false };
+    }
+  },
 };

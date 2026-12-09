@@ -235,7 +235,36 @@ export default function WorkManagement() {
       };
 
       await liveDataService.createWorkTask(payload);
-      showToast(`Task ${taskCode} successfully assigned with ${uploadedAttachments.length} file(s)!`);
+
+      // Send email + in-app notification to the assigned employee
+      const [emailRes] = await Promise.all([
+        workReportService.notifyTaskAssigned({
+          taskCode,
+          title: payload.title,
+          description: payload.description,
+          priority: payload.priority,
+          dueDate: payload.due_date,
+          employeeId: payload.assigned_employee_id,
+          locationName: payload.location_name,
+          district: payload.district,
+          mandal: payload.mandal,
+          attachmentsCount: uploadedAttachments.length,
+        }),
+        liveDataService.createNotification({
+          employee_id: payload.assigned_employee_id,
+          title: `New Work Task Assigned: ${payload.title}`,
+          message: `Task ${taskCode} (${payload.priority} priority) due on ${payload.due_date} at ${payload.location_name}.`,
+          type: 'task',
+          is_read: false,
+          created_at: new Date().toISOString(),
+        }).catch(() => null),
+      ]);
+
+      showToast(
+        emailRes?.success
+          ? `Task ${taskCode} assigned & notification email sent!`
+          : `Task ${taskCode} successfully assigned with ${uploadedAttachments.length} file(s)!`
+      );
       setActiveTab('list');
 
       const freshTasks = await liveDataService.getWorkTasks();
