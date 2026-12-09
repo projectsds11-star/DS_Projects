@@ -23,6 +23,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Label } from '../../components/ui/Label';
 import { employeeAuthService } from '../../services/employeeAuthService';
+import { liveDataService } from '../../services/liveDataService';
 
 
 const NOTIF_PREFS_KEY = 'ds_emp_notif_prefs_v1';
@@ -110,11 +111,22 @@ export default function EmployeeSettings() {
       const sessionStr = localStorage.getItem('ds_employee_session');
       const session = sessionStr ? JSON.parse(sessionStr) : {};
 
-      await employeeAuthService.resetPassword({
+      let targetEmail = session?.email || '';
+      if (!targetEmail) {
+        const emp = await liveDataService.getEmployeeById(empId).catch(() => null);
+        targetEmail = emp?.email || session?.username || `${empId}@dsprojects`;
+      }
+
+      const res = await employeeAuthService.resetPassword({
         employeeId: empId,
-        email: session?.email || session?.username || `${empId}@dsprojects`,
+        email: targetEmail,
         newPassword: newPass,
       });
+
+      if (!res?.success) {
+        showToast(res?.message || 'Failed to update password. Please try again.');
+        return;
+      }
 
       showToast('Password updated securely! New password is now active.');
       setCurrentPass('');

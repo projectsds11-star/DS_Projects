@@ -2,6 +2,7 @@ import express from 'express';
 import { 
   requestOtp, 
   verifyOtp, 
+  employeeLogin,
   requestEmployeePasswordReset, 
   verifyEmployeePasswordOtp, 
   resetEmployeePassword 
@@ -17,7 +18,8 @@ router.post('/verify-otp', verifyOtp);
 router.post('/send-welcome-email', requireAdmin, sendWelcomeEmail);
 router.post('/send-onboarding-email', requireAdmin, sendOnboardingCompletionEmail);
 
-// Employee Forgot Password & Reset Routes
+// Employee Login & Forgot Password Routes
+router.post('/employee/login', employeeLogin);
 router.post('/employee/forgot-password', requestEmployeePasswordReset);
 router.post('/employee/verify-otp', verifyEmployeePasswordOtp);
 router.post('/employee/reset-password', resetEmployeePassword);

@@ -20,6 +20,30 @@ function getApiBase() {
 
 export const employeeAuthService = {
   /**
+   * Server-verified employee login with Supabase client fallback.
+   */
+  async loginEmployee(username, password) {
+    const apiBase = getApiBase();
+    try {
+      const res = await fetch(`${apiBase}/api/admin/employee/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: (username || '').trim(), password: (password || '').trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.employee) {
+        return { success: true, employee: data.employee };
+      }
+      if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 400) {
+        return { success: false, message: data.message || 'Invalid credentials.' };
+      }
+    } catch (err) {
+      console.warn('[employeeAuthService] Server login unreachable, using client fallback:', err);
+    }
+    return { success: false, useClientFallback: true };
+  },
+
+  /**
    * Request a 6-digit password reset OTP to be emailed to the employee's registered email.
    * @param {string} identifier - Employee ID, Email, Username, or Phone
    */

@@ -247,6 +247,204 @@ function maskEmail(email) {
   return `${visible}${'*'.repeat(Math.max(3, user.length - 2))}@${domain}`;
 }
 
+// ─── EMPLOYEE LOGIN (SERVER-VERIFIED) ───────────────────────────────────────
+export const employeeLogin = async (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    const input = (username || '').trim();
+    const cleanPass = (password || '').trim();
+
+    if (!input || !cleanPass) {
+      return res.status(400).json({
+        success: false,
+        message: 'Employee ID / Email and password are required.',
+      });
+    }
+
+    const normInput = input.toLowerCase();
+    const digitsMatch = input.match(/\d+/);
+    const extractedEmpId = digitsMatch ? `DS-${digitsMatch[0].padStart(3, '0')}` : null;
+    const cleanEmpId = digitsMatch ? `DS${digitsMatch[0].padStart(3, '0')}` : null;
+
+    let emp = null;
+
+    // 1. Lookup in employees table
+    const orConditions = [
+      `employee_id.ilike.${input}`,
+      `email.ilike.${input}`,
+      `phone.eq.${input}`,
+    ];
+    if (extractedEmpId) orConditions.push(`employee_id.ilike.${extractedEmpId}`);
+    if (cleanEmpId) orConditions.push(`employee_id.ilike.${cleanEmpId}`);
+
+    const { data: dbEmps } = await supabase
+      .from('employees')
+      .select('*')
+      .or(orConditions.join(','))
+      .is('deleted_at', null)
+      .limit(1);
+
+    if (dbEmps && dbEmps.length > 0) {
+      emp = dbEmps[0];
+    }
+
+    // 2. Lookup in employee_credentials if not matched yet (handles legacy/custom emails)
+    if (!emp) {
+      const { data: credMatch } = await supabase
+        .from('employee_credentials')
+        .select('*')
+        .or(`email.ilike.${input},employee_id.ilike.${input}`)
+        .limit(1)
+        .maybeSingle();
+
+      if (credMatch?.employee_id) {
+        const { data: linkedEmp } = await supabase
+          .from('employees')
+          .select('*')
+          .eq('employee_id', credMatch.employee_id)
+          .is('deleted_at', null)
+          .maybeSingle();
+        if (linkedEmp) emp = linkedEmp;
+      }
+    }
+
+    // 3. Fallback: match corporate username formula (e.g. jakkajhansi005@dsprojects)
+    if (!emp) {
+      const { data: allEmps } = await supabase
+        .from('employees')
+        .select('*')
+        .is('deleted_at', null);
+
+      emp = (allEmps || []).find(e => {
+        const eId = (e.employee_id || '').toLowerCase();
+        const eEmail = (e.email || '').toLowerCase();
+        const ePhone = e.phone || '';
+        const eName = (e.full_name || e.name || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z]/g, '');
+        const eNum = (e.employee_id || '').replace(/[^0-9]/g, '');
+        const eCorpUser = `${eName}${eNum}@dsprojects`.toLowerCase();
+        const eCorpUserNoNum = `${eName}@dsprojects`.toLowerCase();
+
+        return (
+          eId === normInput ||
+          eEmail === normInput ||
+          ePhone === input ||
+          eCorpUser === normInput ||
+          eCorpUserNoNum === normInput
+        );
+      }) || null;
+    }
+
+    // 4. Fallback: job_offers table
+    if (!emp) {
+      const { data: dbOffer } = await supabase
+        .from('job_offers')
+        .select('*')
+        .or(`email.ilike.${input},employee_id.ilike.${input}`)
+        .limit(1)
+        .maybeSingle();
+
+      if (dbOffer) {
+        emp = {
+          employee_id: dbOffer.employee_id,
+          full_name: dbOffer.employee_name || dbOffer.candidate_name,
+          email: dbOffer.email,
+          phone: dbOffer.phone,
+          district_id: dbOffer.district,
+          mandal_id: dbOffer.mandal,
+          status: dbOffer.status === 'Offer Accepted' ? 'active' : 'onboarding',
+        };
+      }
+    }
+
+    if (!emp) {
+      return res.status(404).json({
+        success: false,
+        message: `Account Not Found: No employee record was found for "${input}". Please enter your registered Employee ID, Username, or Email.`,
+      });
+    }
+
+    const empStatus = (emp.status || '').toLowerCase().trim();
+    if (empStatus === 'inactive' || empStatus === 'deactivated') {
+      return res.status(403).json({
+        success: false,
+        message: `Account Inactive: Employee account ${emp.employee_id || input} is currently deactivated by administration.`,
+      });
+    }
+
+    const canonicalEmpId = (emp.employee_id || '').toUpperCase();
+    const canonicalEmail = (emp.email || '').toLowerCase().trim();
+    const idNum = canonicalEmpId.replace(/[^0-9]/g, '') || '001';
+
+    // Check stored password in employee_credentials
+    let credRow = null;
+    try {
+      const { data: credData } = await supabase
+        .from('employee_credentials')
+        .select('password')
+        .or([
+          canonicalEmpId ? `employee_id.eq.${canonicalEmpId}` : null,
+          canonicalEmail ? `email.eq.${canonicalEmail}` : null,
+        ].filter(Boolean).join(','))
+        .limit(1)
+        .maybeSingle();
+      credRow = credData;
+    } catch (_) {}
+
+    const storedPassword =
+      credRow?.password ||
+      emp.password ||
+      employeePasswordStore.get(canonicalEmail) ||
+      employeePasswordStore.get(canonicalEmpId) ||
+      null;
+
+    let isPasswordValid = false;
+    if (storedPassword) {
+      isPasswordValid = storedPassword === cleanPass;
+    }
+
+    // If no custom password set yet, check temporary password formulas
+    if (!isPasswordValid && !storedPassword) {
+      const validTemporaryPasswords = [
+        `DS@${idNum}!2026`,
+        `DS@${idNum.padStart(3, '0')}!2026`,
+        `DS@${parseInt(idNum, 10)}!2026`,
+        `ds@${idNum}!2026`,
+        `ds@${idNum.padStart(3, '0')}!2026`,
+        'DS@2026!',
+        'DS@2026',
+        'ds@2026',
+      ];
+      isPasswordValid = validTemporaryPasswords.includes(cleanPass);
+    }
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Password: The password you entered is incorrect. If you forgot your password, click "Forgot Password?" below to reset it via Email OTP.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      employee: {
+        employee_id: emp.employee_id,
+        full_name: emp.full_name || emp.name || 'Field Officer',
+        email: emp.email || '',
+        phone: emp.phone || '',
+        district_id: emp.district_id || emp.district || '',
+        mandal_id: emp.mandal_id || emp.mandal || '',
+        status: emp.status || 'active',
+      },
+    });
+  } catch (error) {
+    console.error('[Employee Auth] Critical error in employeeLogin:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'An unexpected login error occurred. Please try again.',
+    });
+  }
+};
+
 // ─── EMPLOYEE REQUEST PASSWORD RESET OTP ─────────────────────────────────────
 export const requestEmployeePasswordReset = async (req, res) => {
   try {
@@ -610,25 +808,52 @@ export const resetEmployeePassword = async (req, res) => {
       }
     }
 
+    // Lookup canonical employee record so Settings & Forgot Password always sync both ID and Email
+    let canonicalEmail = formattedEmail;
+    let canonicalEmpId = employeeId ? employeeId.toUpperCase().trim() : '';
+
+    try {
+      const lookupConds = [];
+      if (canonicalEmpId) lookupConds.push(`employee_id.eq.${canonicalEmpId}`);
+      if (formattedEmail && formattedEmail.includes('@') && !formattedEmail.endsWith('@dsprojects')) {
+        lookupConds.push(`email.eq.${formattedEmail}`);
+      }
+      if (lookupConds.length > 0) {
+        const { data: empRow } = await supabase
+          .from('employees')
+          .select('employee_id, email')
+          .or(lookupConds.join(','))
+          .is('deleted_at', null)
+          .limit(1)
+          .maybeSingle();
+        if (empRow) {
+          if (empRow.employee_id) canonicalEmpId = empRow.employee_id.toUpperCase();
+          if (empRow.email) canonicalEmail = empRow.email.toLowerCase().trim();
+        }
+      }
+    } catch (_) {}
+
     // Save updated password in server memory store
-    employeePasswordStore.set(formattedEmail, newPassword);
-    if (employeeId) {
-      employeePasswordStore.set(employeeId.toUpperCase(), newPassword);
+    employeePasswordStore.set(canonicalEmail, newPassword);
+    if (canonicalEmpId) {
+      employeePasswordStore.set(canonicalEmpId, newPassword);
     }
 
     // ── Supabase Database SQL Updates for Password Saving ─────────────────────
     // 1. Update employees table
     try {
-      await supabase
-        .from('employees')
-        .update({ password: newPassword, updated_at: new Date().toISOString() })
-        .eq('email', formattedEmail);
-
-      if (employeeId) {
+      if (canonicalEmail) {
         await supabase
           .from('employees')
           .update({ password: newPassword, updated_at: new Date().toISOString() })
-          .eq('employee_id', employeeId.toUpperCase());
+          .eq('email', canonicalEmail);
+      }
+
+      if (canonicalEmpId) {
+        await supabase
+          .from('employees')
+          .update({ password: newPassword, updated_at: new Date().toISOString() })
+          .eq('employee_id', canonicalEmpId);
       }
     } catch (dbErr) {
       console.warn('[Employee Auth] Supabase employees password column update note:', dbErr.message);
@@ -636,32 +861,41 @@ export const resetEmployeePassword = async (req, res) => {
 
     // 2. Update job_offers table
     try {
-      await supabase
-        .from('job_offers')
-        .update({ password: newPassword, updated_at: new Date().toISOString() })
-        .eq('email', formattedEmail);
+      if (canonicalEmail) {
+        await supabase
+          .from('job_offers')
+          .update({ password: newPassword, updated_at: new Date().toISOString() })
+          .eq('email', canonicalEmail);
+      }
     } catch (offerErr) {
       console.warn('[Employee Auth] Supabase job_offers password update note:', offerErr.message);
     }
 
-    // 3. Upsert into employee_credentials table
+    // 3. Replace row in employee_credentials cleanly (avoids unique constraint conflicts)
     try {
+      if (canonicalEmpId) {
+        await supabase.from('employee_credentials').delete().eq('employee_id', canonicalEmpId);
+      }
+      if (canonicalEmail) {
+        await supabase.from('employee_credentials').delete().eq('email', canonicalEmail);
+      }
       await supabase
         .from('employee_credentials')
-        .upsert({
-          email: formattedEmail,
-          employee_id: employeeId ? employeeId.toUpperCase() : '',
+        .insert({
+          email: canonicalEmail,
+          employee_id: canonicalEmpId || '',
           password: newPassword,
           updated_at: new Date().toISOString(),
-        }, { onConflict: 'email' });
+        });
     } catch (credErr) {
-      // Table may not exist yet
+      console.warn('[Employee Auth] employee_credentials sync warning:', credErr.message);
     }
 
     // Clear OTP
     employeeOtpStore.delete(formattedEmail);
-    if (employeeId) employeeOtpStore.delete(employeeId.toLowerCase());
-    await supabase.from('admin_otps').delete().eq('email', formattedEmail);
+    employeeOtpStore.delete(canonicalEmail);
+    if (canonicalEmpId) employeeOtpStore.delete(canonicalEmpId.toLowerCase());
+    await supabase.from('admin_otps').delete().eq('email', canonicalEmail);
 
 
     // Send confirmation email

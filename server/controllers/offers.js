@@ -164,16 +164,45 @@ export const createOffer = async (req, res) => {
 
     const savedOffer = insertedData?.[0] || offerData;
 
-    // 2. Update employee in employees table
+    // 2. Update employee in employees table & sync initial credentials
     try {
+      const { data: curEmp } = await supabaseAdmin
+        .from('employees')
+        .select('password')
+        .eq('employee_id', employeeId)
+        .maybeSingle();
+
+      const empUpdates = {
+        status: 'active',
+        district_id: district,
+        mandal_id: mandal,
+      };
+      if (!curEmp?.password) {
+        empUpdates.password = generatedPassword;
+      }
+
       await supabaseAdmin
         .from('employees')
-        .update({
-          status: 'active',
-          district_id: district,
-          mandal_id: mandal,
-        })
+        .update(empUpdates)
         .eq('employee_id', employeeId);
+
+      // Ensure employee_credentials row exists if not already set
+      const { data: existingCred } = await supabaseAdmin
+        .from('employee_credentials')
+        .select('id')
+        .eq('employee_id', employeeId)
+        .maybeSingle();
+
+      if (!existingCred) {
+        await supabaseAdmin
+          .from('employee_credentials')
+          .insert({
+            employee_id: employeeId,
+            email: email.toLowerCase().trim(),
+            password: curEmp?.password || generatedPassword,
+            updated_at: new Date().toISOString(),
+          });
+      }
     } catch (empErr) {
       console.warn('Employee update notice:', empErr);
     }

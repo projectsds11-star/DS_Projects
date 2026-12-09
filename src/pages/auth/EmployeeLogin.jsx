@@ -53,6 +53,35 @@ export default function EmployeeLogin() {
     setSuccessBanner(null);
     try {
       const input = data.username.trim();
+
+      // 1. Primary: Server-verified login (checks employees, employee_credentials, corporate username, and job_offers)
+      const serverAuth = await employeeAuthService.loginEmployee(input, data.password);
+      if (serverAuth.success && serverAuth.employee) {
+        const emp = serverAuth.employee;
+        const empId = emp.employee_id || input.toUpperCase();
+        localStorage.setItem('ds_employee_token', 'emp_jwt_' + Date.now());
+        localStorage.setItem('ds_current_employee_id', empId);
+        localStorage.setItem('ds_employee_session', JSON.stringify({
+          username: data.username,
+          email: emp.email || '',
+          employeeId: empId,
+          fullName: emp.full_name || emp.employee_name || 'Field Officer',
+          district: emp.district || emp.district_id || 'Nellore',
+          mandal: emp.mandal || emp.mandal_id || 'Kavali',
+          status: emp.status || 'Active',
+          loggedInAt: new Date().toISOString()
+        }));
+        navigate('/employee/dashboard', { replace: true });
+        return;
+      }
+
+      if (!serverAuth.useClientFallback) {
+        setLoginError(serverAuth.message || 'Invalid Employee ID or Password.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. Offline / Client Fallback if backend API is unreachable
       let emp = null;
 
       // Extract numeric ID if corporate username format e.g. balajis001@dsprojects, ds-001, or 001
@@ -149,15 +178,6 @@ export default function EmployeeLogin() {
         return;
       }
 
-      // Check Onboarding status restriction
-      if (emp && (emp.status === 'Onboarding' || emp.status === 'onboarding')) {
-        setLoginError(
-          `Onboarding Incomplete: Employee account ${emp.employee_id || input} has not completed the onboarding process. Access to the Employee Portal is restricted until onboarding is marked complete.`
-        );
-        setIsSubmitting(false);
-        return;
-      }
-
       // Validate Password (custom updated password, default temporary password, or stored password)
       const isPasswordValid = employeeAuthService.verifyEmployeePassword(emp, data.password);
       if (!isPasswordValid) {
@@ -173,6 +193,7 @@ export default function EmployeeLogin() {
       localStorage.setItem('ds_current_employee_id', empId);
       localStorage.setItem('ds_employee_session', JSON.stringify({
         username: data.username,
+        email: emp?.email || '',
         employeeId: empId,
         fullName: emp?.full_name || emp?.employee_name || 'Field Officer',
         district: emp?.district || emp?.district_id || 'Nellore',
