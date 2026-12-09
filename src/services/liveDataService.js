@@ -48,8 +48,9 @@ export const liveDataService = {
   },
 
   /**
-   * Returns active employees who are eligible for field operations and work assignment.
-   * Filters out employees who are marked Inactive or Deleted.
+   * Returns active employees who have been issued an offer letter and are eligible
+   * for field operations and work assignment.
+   * Filters out Inactive, Deleted, and un-offered (pending) employees.
    */
   async getActiveOnboardedEmployees() {
     const allEmps = await this.getEmployees();
@@ -66,24 +67,23 @@ export const liveDataService = {
     return (allEmps || []).filter(emp => {
       if (emp.deleted_at) return false;
       const status = (emp.status || '').toLowerCase().trim();
-      if (status === 'inactive' || status === 'deactivated') return false;
+      if (status === 'inactive' || status === 'deactivated' || status === 'draft') return false;
 
       const empId = emp.employee_id || emp.employeeId || emp.id;
-      const matchingOffer = offers.find(o => 
+      const matchingOffer = offers.find(o =>
         (o.employee_id === empId || o.employeeId === empId)
       );
 
+      // Must have an issued offer letter (exclude employees with no offer or only a draft)
+      if (!matchingOffer) return false;
+      const offerStatus = (matchingOffer.status || '').toLowerCase().trim();
+      if (offerStatus === 'draft' || offerStatus === 'offer draft') return false;
+
       // Attach matching offer data (district, mandal, position) to the employee object
-      if (matchingOffer) {
-        emp.district = emp.district || emp.district_id || matchingOffer.district || '';
-        emp.mandal = emp.mandal || emp.mandal_id || matchingOffer.mandal || '';
-        emp.position = emp.position || matchingOffer.position;
-        emp.designation = emp.designation || matchingOffer.position;
-      } else {
-        emp.district = emp.district || emp.district_id || '';
-        emp.mandal = emp.mandal || emp.mandal_id || '';
-        emp.designation = emp.designation || 'Mandal Field Officer';
-      }
+      emp.district = emp.district || emp.district_id || matchingOffer.district || '';
+      emp.mandal = emp.mandal || emp.mandal_id || matchingOffer.mandal || '';
+      emp.position = emp.position || matchingOffer.position;
+      emp.designation = emp.designation || matchingOffer.position;
 
       return true;
     });
