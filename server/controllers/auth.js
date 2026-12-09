@@ -247,6 +247,22 @@ function maskEmail(email) {
   return `${visible}${'*'.repeat(Math.max(3, user.length - 2))}@${domain}`;
 }
 
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
 // ─── EMPLOYEE LOGIN (SERVER-VERIFIED) ───────────────────────────────────────
 export const employeeLogin = async (req, res) => {
   try {
@@ -308,12 +324,17 @@ export const employeeLogin = async (req, res) => {
       }
     }
 
-    // 3. Fallback: match corporate username formula (e.g. jakkajhansi005@dsprojects)
+    // 3. Fallback: match corporate username formula (e.g. jakkajhansi005@dsprojects) or fuzzy name prefix
     if (!emp) {
       const { data: allEmps } = await supabase
         .from('employees')
         .select('*')
         .is('deleted_at', null);
+
+      const isCorpUsername = normInput.includes('@dsproject');
+      const inputNamePrefix = isCorpUsername
+        ? normInput.split('@')[0].replace(/\d+/g, '').replace(/[^a-z]/g, '')
+        : '';
 
       emp = (allEmps || []).find(e => {
         const eId = (e.employee_id || '').toLowerCase();
@@ -324,35 +345,59 @@ export const employeeLogin = async (req, res) => {
         const eCorpUser = `${eName}${eNum}@dsprojects`.toLowerCase();
         const eCorpUserNoNum = `${eName}@dsprojects`.toLowerCase();
 
-        return (
+        if (
           eId === normInput ||
           eEmail === normInput ||
           ePhone === input ||
           eCorpUser === normInput ||
           eCorpUserNoNum === normInput
-        );
+        ) {
+          return true;
+        }
+
+        // Fuzzy match for corporate username (handles minor spelling diffs or renumbered IDs like 011 -> 003)
+        if (isCorpUsername && inputNamePrefix.length >= 4 && eName.length >= 4) {
+          if (eName === inputNamePrefix || levenshtein(eName, inputNamePrefix) <= 2) {
+            return true;
+          }
+        }
+        return false;
       }) || null;
     }
 
-    // 4. Fallback: job_offers table
+    // 4. Fallback: job_offers table (including legacy offer_number e.g. DS011 before renumbering)
     if (!emp) {
+      const offerOr = [`email.ilike.${input}`, `employee_id.ilike.${input}`];
+      if (cleanEmpId) offerOr.push(`offer_number.ilike.%${cleanEmpId}%`);
       const { data: dbOffer } = await supabase
         .from('job_offers')
         .select('*')
-        .or(`email.ilike.${input},employee_id.ilike.${input}`)
+        .or(offerOr.join(','))
         .limit(1)
         .maybeSingle();
 
       if (dbOffer) {
-        emp = {
-          employee_id: dbOffer.employee_id,
-          full_name: dbOffer.employee_name || dbOffer.candidate_name,
-          email: dbOffer.email,
-          phone: dbOffer.phone,
-          district_id: dbOffer.district,
-          mandal_id: dbOffer.mandal,
-          status: dbOffer.status === 'Offer Accepted' ? 'active' : 'onboarding',
-        };
+        // Prefer linked employee row if it exists
+        if (dbOffer.employee_id) {
+          const { data: linkedEmp } = await supabase
+            .from('employees')
+            .select('*')
+            .eq('employee_id', dbOffer.employee_id)
+            .is('deleted_at', null)
+            .maybeSingle();
+          if (linkedEmp) emp = linkedEmp;
+        }
+        if (!emp) {
+          emp = {
+            employee_id: dbOffer.employee_id,
+            full_name: dbOffer.employee_name || dbOffer.candidate_name,
+            email: dbOffer.email,
+            phone: dbOffer.phone,
+            district_id: dbOffer.district,
+            mandal_id: dbOffer.mandal,
+            status: dbOffer.status === 'Offer Accepted' ? 'active' : 'onboarding',
+          };
+        }
       }
     }
 

@@ -112,10 +112,15 @@ export default function EmployeeLogin() {
       }
 
       if (!emp) {
-        // Fallback to local liveDataService
+        // Fallback to local liveDataService / full list corporate username match
         const liveList = await liveDataService.getEmployees();
+        const normInput = input.toLowerCase();
+        const isCorpUsername = normInput.includes('@dsproject');
+        const inputNamePrefix = isCorpUsername
+          ? normInput.split('@')[0].replace(/\d+/g, '').replace(/[^a-z]/g, '')
+          : '';
+
         emp = liveList.find(e => {
-          const normInput = input.toLowerCase();
           const eId = (e.employee_id || '').toLowerCase();
           const eEmail = (e.email || '').toLowerCase();
           const ePhone = (e.phone || '');
@@ -123,24 +128,33 @@ export default function EmployeeLogin() {
           const eNum = (e.employee_id || '').replace(/[^0-9]/g, '');
           const eCorpUser = `${eName}${eNum}@dsprojects`.toLowerCase();
 
-          return (
+          if (
             eId === normInput ||
             eEmail === normInput ||
             ePhone === input ||
             (extractedEmpId && eId === extractedEmpId.toLowerCase()) ||
             (cleanEmpId && eId === cleanEmpId.toLowerCase()) ||
             eCorpUser === normInput
-          );
+          ) {
+            return true;
+          }
+
+          if (isCorpUsername && inputNamePrefix.length >= 4 && eName.length >= 4) {
+            return eName === inputNamePrefix || eName.includes(inputNamePrefix) || inputNamePrefix.includes(eName);
+          }
+          return false;
         });
       }
 
-      // If still not found, check offers list
+      // If still not found, check offers list (including legacy offer_number)
       if (!emp && isSupabaseConfigured) {
         try {
+          const offerOr = [`email.ilike.%${input}%`, `employee_id.ilike.%${input}%`];
+          if (cleanEmpId) offerOr.push(`offer_number.ilike.%${cleanEmpId}%`);
           const { data: dbOffer } = await supabase
             .from('job_offers')
             .select('*')
-            .or(`email.ilike.%${input}%,employee_id.ilike.%${input}%`)
+            .or(offerOr.join(','))
             .limit(1)
             .maybeSingle();
           if (dbOffer) {
