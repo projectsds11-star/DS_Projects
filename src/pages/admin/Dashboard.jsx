@@ -27,6 +27,7 @@ import { Badge } from '../../components/ui/Badge';
 import { useNavigate } from 'react-router-dom';
 import { liveDataService } from '../../services/liveDataService';
 import { offerService } from '../../services/onboardingService';
+import EmployeeAvatar from '../../components/common/EmployeeAvatar';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -269,11 +270,13 @@ export default function AdminDashboard() {
                   const subtitle = [roleOrAgency, locationLabel].filter(Boolean).join(' • ');
                   const isActive = (emp.status || '').toLowerCase() === 'active';
                   return (
-                    <div key={emp.id || emp.employee_id} className="p-5 hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-4">
+                    <div
+                      key={emp.id || emp.employee_id}
+                      onClick={() => navigate(`/admin/employees/${emp.employee_id}`)}
+                      className="p-5 hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                    >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#E63946] to-indigo-500 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
-                          {displayName.charAt(0).toUpperCase() || 'E'}
-                        </div>
+                        <EmployeeAvatar emp={emp} name={displayName} size="md" className="w-11 h-11" />
                         <div className="min-w-0">
                           <p className="font-bold text-sm text-slate-900 truncate">{displayName}</p>
                           <p className="text-xs text-slate-500 truncate">{subtitle}</p>
