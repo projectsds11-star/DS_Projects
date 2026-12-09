@@ -91,6 +91,7 @@ export default function AddEmployee() {
   const [createdEmployee, setCreatedEmployee] = useState(null);
   const [serverError, setServerError] = useState('');
   const [loadingEdit, setLoadingEdit] = useState(isEdit);
+  const [prefilledFromApp, setPrefilledFromApp] = useState(null);
 
   // File state (managed outside RHF because File objects are not serializable)
   const [photo, setPhoto] = useState(null);     // { file, preview } | null
@@ -146,11 +147,53 @@ export default function AddEmployee() {
         if (raw) {
           const prefill = JSON.parse(raw);
           sessionStorage.removeItem('ds_prefill_employee');
-          if (prefill.name) setValue('name', prefill.name);
+          setPrefilledFromApp({
+            applicationNo: prefill.application_no || '',
+            name: prefill.name || '',
+            preferredArea: prefill.preferred_area || '',
+          });
+
+          if (prefill.name) {
+            setValue('name', prefill.name);
+            setValue('accountHolderName', prefill.name);
+          }
           if (prefill.email) setValue('email', prefill.email);
-          if (prefill.phone) setValue('phone', prefill.phone);
+          if (prefill.phone) setValue('phone', prefill.phone.replace(/\D/g, '').slice(-10));
           if (prefill.address) setValue('address', prefill.address);
           if (prefill.aadhaar_number) setValue('aadhaar', formatAadhaar(prefill.aadhaar_number));
+
+          // Extract highest filled qualification
+          if (Array.isArray(prefill.qualifications) && prefill.qualifications.length > 0) {
+            const filledQuals = prefill.qualifications.filter(
+              q => q && (q.school?.trim() || q.stream?.trim() || q.year?.trim())
+            );
+            const highest = filledQuals[filledQuals.length - 1];
+            if (highest) {
+              if (highest.qualification) setValue('qualification', highest.qualification);
+              if (highest.stream) setValue('course', highest.stream);
+              if (highest.school) setValue('university', highest.school);
+              if (highest.year) setValue('year_of_passing', String(highest.year).trim());
+            }
+          }
+
+          // Prefill candidate photo from URL / DataURL and convert to File for upload
+          if (prefill.candidate_photo_url) {
+            const photoUrl = prefill.candidate_photo_url;
+            setPhoto({ preview: photoUrl, file: null });
+            fetch(photoUrl)
+              .then(res => res.blob())
+              .then(blob => {
+                const ext = (blob.type && blob.type.split('/')[1]) || 'jpg';
+                const file = new File([blob], `candidate_photo.${ext}`, {
+                  type: blob.type || 'image/jpeg',
+                });
+                setPhoto({ preview: photoUrl, file });
+              })
+              .catch(() => {
+                // Preview remains visible even if remote CORS blocks File conversion
+                setPhoto({ preview: photoUrl, file: null });
+              });
+          }
         }
       } catch (e) {}
     }
@@ -170,6 +213,19 @@ export default function AddEmployee() {
       setLoadingAgencies(false);
     });
   }, []);
+
+  // ── Auto-select District when prefilled from Job Application ────────────────
+  useEffect(() => {
+    if (!isEdit && prefilledFromApp && districts.length > 0 && !getValues('districtId')) {
+      const searchArea = `${prefilledFromApp.preferredArea || ''} ${getValues('address') || ''}`.toLowerCase();
+      const matched = districts.find(d =>
+        searchArea.includes((d.name || d.district_name || '').toLowerCase())
+      );
+      if (matched) {
+        setValue('districtId', matched.id || matched.district_id || matched.name);
+      }
+    }
+  }, [isEdit, prefilledFromApp, districts, getValues, setValue]);
 
   // ── Load preview ID ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -668,6 +724,30 @@ export default function AddEmployee() {
           </div>
         )}
       </div>
+
+      {/* Prefilled from Job Application Banner */}
+      {prefilledFromApp && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-emerald-900">
+                Pre-filled from Job Application {prefilledFromApp.applicationNo ? `(${prefilledFromApp.applicationNo})` : ''}
+              </p>
+              <p className="text-xs text-emerald-700">
+                Candidate photo, personal details, Aadhaar, and qualification have been loaded automatically. Please complete bank &amp; document uploads.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPrefilledFromApp(null)}
+            className="text-emerald-600 hover:text-emerald-800 p-1 rounded-lg"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* ── SECTION 1: Employee Information ────────────────────────────────── */}
       <FormSection number={1} title="Employee Information" description="Basic identity and contact details.">

@@ -117,11 +117,15 @@ export default function JobApplications() {
   // Convert applicant to Employee / Onboarding
   const handleFastTrackToEmployee = (app) => {
     const prefillData = {
-      name: app.full_name,
-      email: app.email,
-      phone: app.mobile_number,
-      address: app.present_address || app.permanent_address,
-      aadhaar_number: app.aadhaar_or_id_number,
+      application_no: app.application_no,
+      name: app.full_name || '',
+      email: app.email || '',
+      phone: (app.mobile_number || '').replace(/\D/g, '').slice(-10),
+      address: app.present_address || app.permanent_address || '',
+      aadhaar_number: app.aadhaar_or_id_number || '',
+      candidate_photo_url: app.candidate_photo_url || '',
+      qualifications: Array.isArray(app.qualifications) ? app.qualifications : [],
+      preferred_area: app.preferred_area || '',
     };
     sessionStorage.setItem('ds_prefill_employee', JSON.stringify(prefillData));
     navigate('/admin/employees/add');
@@ -319,7 +323,7 @@ export default function JobApplications() {
                         </span>
                       </td>
 
-                      <td className="p-3 text-right space-x-1">
+                      <td className="p-3 text-right space-x-1 whitespace-nowrap">
                         <Button
                           type="button"
                           variant="outline"
@@ -329,6 +333,17 @@ export default function JobApplications() {
                         >
                           <Eye size={13} />
                           <span>Review</span>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => handleFastTrackToEmployee(app)}
+                          className="h-8 px-2.5 text-xs font-bold gap-1 bg-[#E63946] hover:bg-[#d62839] text-white"
+                          title="Add as Employee with pre-filled details & photo"
+                        >
+                          <UserPlus size={13} />
+                          <span>Add Employee</span>
                         </Button>
 
                         <button
