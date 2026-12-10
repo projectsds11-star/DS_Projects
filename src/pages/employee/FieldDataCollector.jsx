@@ -668,7 +668,7 @@ export default function FieldDataCollector() {
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-0.5">
-              DS PROJECTS &bull; RRR Complex, Ongole, Andhra Pradesh
+              DS PROJECTS &bull; Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh
             </p>
           </div>
         </div>

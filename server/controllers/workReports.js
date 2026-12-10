@@ -184,7 +184,7 @@ export const submitDailyWorkReport = async (req, res) => {
       </p>
     </div>
     <div class="footer">
-      DS Projects Private Limited &bull; Ongole, Andhra Pradesh &bull; www.dsprojectss.com
+      DS Projects Private Limited &bull; Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh &bull; Ph: +91 8592420599 &bull; www.dsprojectsss.com
     </div>
   </div>
 </body>
@@ -355,7 +355,7 @@ export const acceptDailyWorkReport = async (req, res) => {
       </p>
     </div>
     <div class="footer">
-      DS Projects Private Limited &bull; RRR Complex, Ongole, Andhra Pradesh &bull; projectsds11@gmail.com
+      DS Projects Private Limited &bull; Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh &bull; Ph: +91 8592420599 &bull; projectsds11@gmail.com
     </div>
   </div>
 </body>
@@ -530,7 +530,7 @@ export const sendTaskAssignedEmail = async (req, res) => {
       </div>
     </div>
     <div class="footer">
-      DS Projects Private Limited &bull; RRR Complex, Ongole, Andhra Pradesh &bull; projectsds11@gmail.com
+      DS Projects Private Limited &bull; Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh &bull; Ph: +91 8592420599 &bull; projectsds11@gmail.com
     </div>
   </div>
 </body>
