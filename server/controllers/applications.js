@@ -120,7 +120,7 @@ async function sendApplicationConfirmationEmails(appData) {
     <div style="background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 100%); padding: 28px 32px; color: #ffffff;">
       <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 0.5px; color: #ffffff;">DS PROJECTS</h1>
       <p style="margin: 6px 0 0 0; font-size: 13px; color: #38bdf8; font-weight: 600;">MSME Sustainable (ZED) Certification &amp; Field Operations</p>
-      <p style="margin: 4px 0 0 0; font-size: 11px; color: #94a3b8;">Corporate Office: RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001</p>
+      <p style="margin: 4px 0 0 0; font-size: 11px; color: #94a3b8;">Office Address: Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh</p>
     </div>
     
     <div style="padding: 32px;">
@@ -188,7 +188,7 @@ async function sendApplicationConfirmationEmails(appData) {
       </div>
 
       <p style="font-size: 13px; color: #475569; margin: 0 0 24px 0;">
-        If you have any urgent queries regarding your application, feel free to contact our recruitment desk at <strong>+91 9701529191</strong> or email us at <strong>projectsds11@gmail.com</strong>.
+        If you have any urgent queries regarding your application, feel free to contact our recruitment desk at <strong>+91 8592420599</strong> or email us at <strong>projectsds11@gmail.com</strong>.
       </p>
 
       <!-- Signature Footer -->
@@ -196,8 +196,8 @@ async function sendApplicationConfirmationEmails(appData) {
         <p style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">Recruitment &amp; Field Operations Directorate</p>
         <p style="margin: 2px 0 0 0; font-weight: 600; color: #475569;">DS Projects Private Limited</p>
         <p style="margin: 4px 0 0 0; color: #94a3b8;">
-          RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001, Andhra Pradesh<br>
-          Website: <a href="https://www.dsprojectss.com" style="color: #1e3a8a; text-decoration: none;">www.dsprojectss.com</a> | Helpline: +91 9701529191
+          Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh<br>
+          Website: <a href="https://www.dsprojectsss.com" style="color: #1e3a8a; text-decoration: none;">www.dsprojectsss.com</a> | Helpline: +91 8592420599
         </p>
       </div>
     </div>

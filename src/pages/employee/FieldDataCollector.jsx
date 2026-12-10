@@ -19,7 +19,7 @@ import {
 import { MANUFACTURING_INDUSTRIES, formatBilingualIndustry } from '../../data/zedIndustries';
 import { liveDataService } from '../../services/liveDataService';
 
-const DEFAULT_COORDINATOR_WA = '919701529191';
+const DEFAULT_COORDINATOR_WA = '918592420599';
 const TARGET_WA_KEY_PREFIX = 'ds_projects_zed_coordinator_wa_';
 const RECORDS_KEY_PREFIX = 'ds_projects_zed_master_records_';
 
@@ -691,7 +691,7 @@ export default function FieldDataCollector() {
                 setTargetWhatsApp(clean);
                 localStorage.setItem(waStorageKey, clean);
               }}
-              placeholder="919701529191"
+              placeholder="918592420599"
               className="w-28 sm:w-32 bg-transparent font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none border-b border-transparent focus:border-emerald-400"
             />
             <button
@@ -699,9 +699,9 @@ export default function FieldDataCollector() {
               onClick={() => {
                 setTargetWhatsApp(DEFAULT_COORDINATOR_WA);
                 localStorage.setItem(waStorageKey, DEFAULT_COORDINATOR_WA);
-                showToast('Coordinator WhatsApp reset to +91 9701529191');
+                showToast('Coordinator WhatsApp reset to +91 8592420599');
               }}
-              title="Reset to +91 9701529191"
+              title="Reset to +91 8592420599"
               className="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />

@@ -797,7 +797,7 @@ export default function JobApplication() {
 
               {/* Page 1 Document Footer (matching image) */}
               <div className="pt-2 flex items-center justify-between text-[10px] text-slate-500 border-t border-slate-200">
-                <span>DSPROJECTS — Ongole | www.dsprojectss.com | +91 9701529191</span>
+                <span>DSPROJECTS — Ongole | www.dsprojectsss.com | +91 8592420599</span>
                 <span>Page 1 of 2</span>
               </div>
             </div>
@@ -1163,7 +1163,7 @@ export default function JobApplication() {
 
             {/* Page 2 Document Footer (matching image) */}
             <div className="pt-2 flex items-center justify-between text-[10px] text-slate-500 border-t border-slate-200">
-              <span>DSPROJECTS — Ongole | www.dsprojectss.com | +91 9701529191</span>
+              <span>DSPROJECTS — Ongole | www.dsprojectsss.com | +91 8592420599</span>
               <span>Page 2 of 2</span>
             </div>
 

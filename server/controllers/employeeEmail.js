@@ -250,7 +250,7 @@ export const sendWelcomeEmail = async (req, res) => {
                 Warm regards,<br>
                 <strong>HR Administration</strong><br>
                 <strong>DS Projects Private Limited</strong><br>
-                <span style="font-size: 11px; color: #64748b;">Corporate Office: RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001</span>
+                <span style="font-size: 11px; color: #64748b;">Office Address: Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh</span>
               </p>
             </td>
           </tr>
@@ -258,7 +258,7 @@ export const sendWelcomeEmail = async (req, res) => {
           <!-- Footer -->
           <tr>
             <td style="background-color: #f8fafc; padding: 15px 30px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center;">
-              DS Projects Private Limited &bull; Corporate Office: RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001 &bull; support: projectds11@gmail.com
+              DS Projects Private Limited &bull; Office Address: Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh &bull; Ph: +91 8592420599 &bull; support: projectds11@gmail.com
             </td>
           </tr>
 
@@ -558,7 +558,7 @@ export const sendOnboardingCompletionEmail = async (req, res) => {
                 Warm regards,<br>
                 <strong>Management & Administration</strong><br>
                 <strong>DS PROJECTS PRIVATE LIMITED</strong><br>
-                <span style="font-size: 11px; color: #64748b;">Corporate Office: RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001</span>
+                <span style="font-size: 11px; color: #64748b;">Office Address: Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh</span>
               </p>
             </td>
           </tr>
@@ -566,7 +566,7 @@ export const sendOnboardingCompletionEmail = async (req, res) => {
           <!-- Footer -->
           <tr>
             <td style="background-color: #f8fafc; padding: 15px 30px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center;">
-              DS Projects Private Limited &bull; Corporate Office: RRR Complex, Guntur Mini Bypass Road, Opposite Royal Oak, Ongole-523001 &bull; Official Employee Notice
+              DS Projects Private Limited &bull; Office Address: Satyanarayana Puram 2nd Line, Ongole - 523001, Prakasam (Dist), Andhra Pradesh &bull; Ph: +91 8592420599 &bull; Official Employee Notice
             </td>
           </tr>
 
