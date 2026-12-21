@@ -8,8 +8,8 @@ export const JOB_POSITIONS = [
   'Z-Assencer',
   'Facilator',
   'Office Staff',
-  'Office Staff - HR',
-  'Office Staff - Computer Operator',
+  'Office Staff (HR)',
+  'Office Staff (Computer Operator)',
 ];
 
 export const DEPARTMENTS = [
@@ -301,26 +301,28 @@ DS PROJECTS`,
 MASTER_TEMPLATES['District Coordinator'] = MASTER_TEMPLATES['District Co-ordinator'];
 MASTER_TEMPLATES['Mandal Coordinator'] = MASTER_TEMPLATES['Mandal Co-ordinator'];
 MASTER_TEMPLATES['Facilitator'] = MASTER_TEMPLATES['Facilator'];
-MASTER_TEMPLATES['Office Staff - HR'] = {
+MASTER_TEMPLATES['Office Staff (HR)'] = {
   ...MASTER_TEMPLATES['Office Staff'],
-  jobPosition: 'Office Staff - HR',
+  jobPosition: 'Office Staff (HR)',
   responsibilities: [
     'Working Hours & Punctuality: Regular office working hours are from 9:30 AM to 6:00 PM (Monday through Saturday). Staff members must maintain strict punctuality and record attendance daily via official logs/biometrics.',
     'HR (Human Resources): Responsible for recruitment coordination, candidate onboarding, offer letter management, attendance & leave approvals, and employee support.',
     'Confidentiality & Compliance: Maintain strict confidentiality of employee records, salary structures, and corporate policies.',
   ],
-  emailSubject: `Employment Offer — Office Staff - HR — DS PROJECTS ({{employee_name}})`,
+  emailSubject: `Employment Offer — Office Staff (HR) — DS PROJECTS ({{employee_name}})`,
 };
-MASTER_TEMPLATES['Office Staff - Computer Operator'] = {
+MASTER_TEMPLATES['Office Staff (Computer Operator)'] = {
   ...MASTER_TEMPLATES['Office Staff'],
-  jobPosition: 'Office Staff - Computer Operator',
+  jobPosition: 'Office Staff (Computer Operator)',
   responsibilities: [
     'Working Hours & Punctuality: Regular office working hours are from 9:30 AM to 6:00 PM (Monday through Saturday). Staff members must maintain strict punctuality and record attendance daily via official logs/biometrics.',
     'Computer Operator: Responsible for daily work assigning to field personnel, reviewing and verifying submitted daily work data sheets, data entry, and digital record maintenance.',
     'System & Reporting Support: Maintain accurate daily operational logs and assist management with MSME ZED documentation.',
   ],
-  emailSubject: `Employment Offer — Office Staff - Computer Operator — DS PROJECTS ({{employee_name}})`,
+  emailSubject: `Employment Offer — Office Staff (Computer Operator) — DS PROJECTS ({{employee_name}})`,
 };
+MASTER_TEMPLATES['Office Staff - HR'] = MASTER_TEMPLATES['Office Staff (HR)'];
+MASTER_TEMPLATES['Office Staff - Computer Operator'] = MASTER_TEMPLATES['Office Staff (Computer Operator)'];
 
 
 /**
