@@ -6,12 +6,6 @@ import {
   RefreshCw, AlertCircle, ArrowLeft, CheckCircle2
 } from 'lucide-react';
 
-const ADMIN_EMAILS = [
-  'shaikjakeerbasha07@gmail.com',
-  'balajiprojects049@gmail.com',
-  'projectsds11@gmail.com',
-];
-
 const PORTAL_META = {
   admin: {
     badge: 'Executive Suite',
@@ -69,12 +63,7 @@ export default function AdminLogin({ portalRole = 'admin' }) {
 
     const formattedEmail = email.toLowerCase().trim();
     if (!formattedEmail) {
-      setError('Please enter your administrator email address.');
-      return;
-    }
-
-    if (!ADMIN_EMAILS.includes(formattedEmail)) {
-      setError('This email is not authorized for executive administrator access.');
+      setError('Please enter your email address.');
       return;
     }
 

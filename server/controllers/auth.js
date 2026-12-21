@@ -41,13 +41,37 @@ const parseEnvEmails = (val) =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
-const isAuthorizedForPortalRole = (email, portalRole = 'admin') => {
+const isAuthorizedForPortalRole = async (email, portalRole = 'admin') => {
   if (ADMIN_EMAILS.includes(email)) return true;
   if (portalRole === 'hr') {
-    return parseEnvEmails(process.env.HR_EMAILS).includes(email);
+    if (parseEnvEmails(process.env.HR_EMAILS).includes(email)) return true;
+    try {
+      const { data } = await supabase
+        .from('job_offers')
+        .select('position')
+        .ilike('email', email);
+      if (Array.isArray(data) && data.some((o) => /\bhr\b|human resource/i.test(o.position || ''))) {
+        return true;
+      }
+    } catch {
+      // ignore db lookup fallback
+    }
+    return false;
   }
   if (portalRole === 'operator') {
-    return parseEnvEmails(process.env.OPERATOR_EMAILS).includes(email);
+    if (parseEnvEmails(process.env.OPERATOR_EMAILS).includes(email)) return true;
+    try {
+      const { data } = await supabase
+        .from('job_offers')
+        .select('position')
+        .ilike('email', email);
+      if (Array.isArray(data) && data.some((o) => /computer operator|\boperator\b/i.test(o.position || ''))) {
+        return true;
+      }
+    } catch {
+      // ignore db lookup fallback
+    }
+    return false;
   }
   return false;
 };
@@ -80,7 +104,7 @@ export const requestOtp = async (req, res) => {
       });
     }
 
-    if (!isAuthorizedForPortalRole(formattedEmail, portalRole)) {
+    if (!(await isAuthorizedForPortalRole(formattedEmail, portalRole))) {
       return res.status(403).json({
         success: false,
         error: 'Unauthorized email address. Access denied.',
