@@ -35,13 +35,30 @@ const ADMIN_EMAILS = [
   'projectsds11@gmail.com',
 ];
 
+const parseEnvEmails = (val) =>
+  String(val || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+const isAuthorizedForPortalRole = (email, portalRole = 'admin') => {
+  if (ADMIN_EMAILS.includes(email)) return true;
+  if (portalRole === 'hr') {
+    return parseEnvEmails(process.env.HR_EMAILS).includes(email);
+  }
+  if (portalRole === 'operator') {
+    return parseEnvEmails(process.env.OPERATOR_EMAILS).includes(email);
+  }
+  return false;
+};
+
 // ── In-Memory OTP Store Fallback for Admins ─────────────────────────────────
 const adminOtpStore = new Map();
 
 // ─── REQUEST OTP ────────────────────────────────────────────────────────────
 export const requestOtp = async (req, res) => {
   try {
-    const { email } = req.body || {};
+    const { email, portalRole = 'admin' } = req.body || {};
 
     if (!email || typeof email !== 'string') {
       return res.status(400).json({
@@ -63,7 +80,7 @@ export const requestOtp = async (req, res) => {
       });
     }
 
-    if (!ADMIN_EMAILS.includes(formattedEmail)) {
+    if (!isAuthorizedForPortalRole(formattedEmail, portalRole)) {
       return res.status(403).json({
         success: false,
         error: 'Unauthorized email address. Access denied.',
@@ -141,7 +158,7 @@ export const requestOtp = async (req, res) => {
 // ─── VERIFY OTP ─────────────────────────────────────────────────────────────
 export const verifyOtp = async (req, res) => {
   try {
-    const { email, otp } = req.body || {};
+    const { email, otp, portalRole = 'admin' } = req.body || {};
 
     if (!email || !otp) {
       return res.status(400).json({
@@ -212,9 +229,10 @@ export const verifyOtp = async (req, res) => {
     await supabase.from('admin_otps').delete().eq('email', formattedEmail);
 
     // Generate JWT
+    const resolvedRole = ['admin', 'hr', 'operator'].includes(portalRole) ? portalRole : 'admin';
     const jwtSecret = process.env.JWT_SECRET || 'DS_Projects_JWT_SuperSecret_2026_#Andhra';
     const token = jwt.sign(
-      { email: formattedEmail, role: 'admin' },
+      { email: formattedEmail, role: resolvedRole },
       jwtSecret,
       { expiresIn: '7d' }
     );
@@ -224,6 +242,7 @@ export const verifyOtp = async (req, res) => {
       message: 'Login successful',
       token,
       email: formattedEmail,
+      role: resolvedRole,
     });
   } catch (error) {
     console.error('[Auth Service] Critical error in verifyOtp:', error);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   ClipboardList, 
   Plus, 
@@ -53,9 +54,20 @@ function getFileCategory(fileName = '', fileType = '') {
 }
 
 export default function WorkManagement() {
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [activeTab, setActiveTab] = useState('daily_reports'); // 'daily_reports', 'list', 'assign', 'review'
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = searchParams.get('tab');
+    return ['daily_reports', 'list', 'assign', 'review'].includes(t) ? t : 'daily_reports';
+  });
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && ['daily_reports', 'list', 'assign', 'review'].includes(t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [reviewTask, setReviewTask] = useState(null);

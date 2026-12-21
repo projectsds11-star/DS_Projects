@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { isHrPortal } from '../../utils/portalRole';
 import {
   FileText,
   Search,
@@ -39,6 +40,8 @@ const STATUS_CONFIG = {
 
 export default function JobApplications() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const hrMode = isHrPortal(location.pathname);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -335,16 +338,18 @@ export default function JobApplications() {
                           <span>Review</span>
                         </Button>
 
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => handleFastTrackToEmployee(app)}
-                          className="h-8 px-2.5 text-xs font-bold gap-1 bg-[#E63946] hover:bg-[#d62839] text-white"
-                          title="Add as Employee with pre-filled details & photo"
-                        >
-                          <UserPlus size={13} />
-                          <span>Add Employee</span>
-                        </Button>
+                        {!hrMode && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => handleFastTrackToEmployee(app)}
+                            className="h-8 px-2.5 text-xs font-bold gap-1 bg-[#E63946] hover:bg-[#d62839] text-white"
+                            title="Add as Employee with pre-filled details & photo"
+                          >
+                            <UserPlus size={13} />
+                            <span>Add Employee</span>
+                          </Button>
+                        )}
 
                         <button
                           type="button"
@@ -633,14 +638,16 @@ export default function JobApplications() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  onClick={() => handleFastTrackToEmployee(selectedApp)}
-                  className="bg-[#E63946] hover:bg-[#FF6B6B] text-white text-xs font-bold gap-1.5 h-9"
-                >
-                  <UserPlus size={14} />
-                  <span>Fast-track to Employee Onboarding</span>
-                </Button>
+                {!hrMode && (
+                  <Button
+                    type="button"
+                    onClick={() => handleFastTrackToEmployee(selectedApp)}
+                    className="bg-[#E63946] hover:bg-[#FF6B6B] text-white text-xs font-bold gap-1.5 h-9"
+                  >
+                    <UserPlus size={14} />
+                    <span>Fast-track to Employee Onboarding</span>
+                  </Button>
+                )}
 
                 <Button
                   type="button"

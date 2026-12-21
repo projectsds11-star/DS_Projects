@@ -57,10 +57,10 @@ function PageLoader() {
   );
 }
 
-function withSuspense(Component) {
+function withSuspense(Component, props = {}) {
   return (
     <Suspense fallback={<PageLoader />}>
-      <Component />
+      <Component {...props} />
     </Suspense>
   );
 }
@@ -122,7 +122,17 @@ const router = createBrowserRouter([
   },
   {
     path: '/admin/login',
-    element: withSuspense(AdminLogin),
+    element: withSuspense(AdminLogin, { portalRole: 'admin' }),
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: '/hr/login',
+    element: withSuspense(AdminLogin, { portalRole: 'hr' }),
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: '/operator/login',
+    element: withSuspense(AdminLogin, { portalRole: 'operator' }),
     errorElement: <RouteErrorBoundary />,
   },
   {
@@ -200,6 +210,63 @@ const router = createBrowserRouter([
       { path: 'reports', element: withSuspense(Reports) },
       { path: 'notifications', element: withSuspense(AdminNotifications) },
       { path: 'settings', element: withSuspense(Settings) },
+    ],
+  },
+
+  // ── HR Portal (All Admin modules EXCEPT Add Employee) ─────────
+  {
+    path: '/hr',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <AdminProtectedRoute allowedRoles={['admin', 'hr']} loginPath="/hr/login">
+        <AdminLayout />
+      </AdminProtectedRoute>
+    ),
+    children: [
+      { path: '', element: <Navigate to="/hr/dashboard" replace /> },
+      { path: 'dashboard', element: withSuspense(AdminDashboard) },
+      { path: 'employees', element: withSuspense(Employees) },
+      { path: 'employees/edit/:id', element: withSuspense(AddEmployee) },
+      { path: 'employees/:id', element: withSuspense(EmployeeDetail) },
+
+      { path: 'agencies', element: withSuspense(Agencies) },
+      { path: 'agencies/add', element: withSuspense(AddAgency) },
+      { path: 'agencies/edit/:id', element: withSuspense(AddAgency) },
+
+      { path: 'onboarding', element: withSuspense(Onboarding) },
+      { path: 'onboarding/pending', element: withSuspense(PendingOnboarding) },
+      { path: 'onboarding/create', element: withSuspense(CreateJobOffer) },
+      { path: 'onboarding/templates', element: withSuspense(TemplateManager) },
+      { path: 'onboarding/email-history', element: withSuspense(EmailHistory) },
+      { path: 'onboarding/:id', element: withSuspense(OnboardingDetail) },
+
+      { path: 'offers', element: withSuspense(OfferLetters) },
+      { path: 'offers/create', element: withSuspense(CreateJobOffer) },
+      { path: 'offers/:id', element: withSuspense(OnboardingDetail) },
+
+      { path: 'applications', element: withSuspense(JobApplications) },
+
+      { path: 'work', element: withSuspense(WorkManagement) },
+      { path: 'attendance', element: withSuspense(Attendance) },
+      { path: 'leaves', element: withSuspense(LeaveManagement) },
+      { path: 'reports', element: withSuspense(Reports) },
+      { path: 'notifications', element: withSuspense(AdminNotifications) },
+      { path: 'settings', element: withSuspense(Settings) },
+    ],
+  },
+
+  // ── Computer Operator Portal (ONLY Daily Work Assigning & Views)
+  {
+    path: '/operator',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <AdminProtectedRoute allowedRoles={['admin', 'operator']} loginPath="/operator/login">
+        <AdminLayout />
+      </AdminProtectedRoute>
+    ),
+    children: [
+      { path: '', element: <Navigate to="/operator/work" replace /> },
+      { path: 'work', element: withSuspense(WorkManagement) },
     ],
   },
 

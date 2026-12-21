@@ -24,13 +24,17 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { isHrPortal, getPortalBasePath, getPortalRole } from '../../utils/portalRole';
 import { liveDataService } from '../../services/liveDataService';
 import { offerService } from '../../services/onboardingService';
 import EmployeeAvatar from '../../components/common/EmployeeAvatar';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const hrMode = isHrPortal(location.pathname);
+  const basePath = getPortalBasePath(getPortalRole(location.pathname));
   const [employees, setEmployees] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [attendance, setAttendance] = useState([]);
@@ -123,16 +127,18 @@ export default function AdminDashboard() {
 
           {/* Action Hub */}
           <div className="flex flex-wrap items-center gap-4 shrink-0 pb-1">
-            <button
-              onClick={() => navigate('/admin/employees/add')}
-              className="px-8 py-3.5 rounded-xl bg-[#E63946] text-white text-base font-bold shadow-md shadow-[#E63946]/20 hover:bg-[#FF6B6B] hover:shadow-lg transition-all flex items-center gap-2.5 cursor-pointer group border border-[#E63946] hover:border-[#FF6B6B]"
-            >
-              <UserPlus size={20} className="group-hover:scale-110 transition-transform" />
-              <span>Add Employee</span>
-            </button>
+            {!hrMode && (
+              <button
+                onClick={() => navigate(`${basePath}/employees/add`)}
+                className="px-8 py-3.5 rounded-xl bg-[#E63946] text-white text-base font-bold shadow-md shadow-[#E63946]/20 hover:bg-[#FF6B6B] hover:shadow-lg transition-all flex items-center gap-2.5 cursor-pointer group border border-[#E63946] hover:border-[#FF6B6B]"
+              >
+                <UserPlus size={20} className="group-hover:scale-110 transition-transform" />
+                <span>Add Employee</span>
+              </button>
+            )}
 
             <button
-              onClick={() => navigate('/admin/onboarding/create')}
+              onClick={() => navigate(`${basePath}/onboarding/create`)}
               className="px-8 py-3.5 rounded-xl bg-[#00B4D8] text-white text-base font-bold shadow-md shadow-[#00B4D8]/20 hover:bg-[#48CAE4] hover:shadow-lg transition-all flex items-center gap-2.5 cursor-pointer group border border-[#00B4D8] hover:border-[#48CAE4]"
             >
               <Send size={20} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

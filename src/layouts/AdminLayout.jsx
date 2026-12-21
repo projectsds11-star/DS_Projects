@@ -24,21 +24,30 @@ import {
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { supabase } from '../services/supabaseClient';
+import { getPortalRole, getPortalBasePath } from '../utils/portalRole';
 
-const NAV_ITEMS = [
-  { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-  { name: 'Employees', path: '/admin/employees', icon: Users },
-  { name: 'Agencies', path: '/admin/agencies', icon: Building2 },
-  { name: 'Onboarding', path: '/admin/onboarding', icon: UserCheck },
-  { name: 'Job Offers', path: '/admin/offers', icon: FileCheck },
-  { name: 'Job Applications', path: '/admin/applications', icon: FileText },
-  { name: 'Daily Work', path: '/admin/work', icon: ClipboardList },
-  { name: 'Attendance', path: '/admin/attendance', icon: Clock },
-  { name: 'Leaves', path: '/admin/leaves', icon: CalendarDays },
-  { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
-  { name: 'Notifications', path: '/admin/notifications', icon: Bell },
-  { name: 'Settings', path: '/admin/settings', icon: Settings },
-];
+const getNavItemsForRole = (role, basePath) => {
+  if (role === 'operator') {
+    return [
+      { name: 'Daily Work Assigning', path: `${basePath}/work?tab=assign`, matchPath: `${basePath}/work`, tab: 'assign', icon: ClipboardList },
+      { name: 'Work Data Views', path: `${basePath}/work?tab=daily_reports`, matchPath: `${basePath}/work`, tab: 'daily_reports', icon: FileText },
+    ];
+  }
+  return [
+    { name: 'Dashboard', path: `${basePath}/dashboard`, icon: LayoutDashboard },
+    { name: 'Employees', path: `${basePath}/employees`, icon: Users },
+    { name: 'Agencies', path: `${basePath}/agencies`, icon: Building2 },
+    { name: 'Onboarding', path: `${basePath}/onboarding`, icon: UserCheck },
+    { name: 'Job Offers', path: `${basePath}/offers`, icon: FileCheck },
+    { name: 'Job Applications', path: `${basePath}/applications`, icon: FileText },
+    { name: 'Daily Work', path: `${basePath}/work`, icon: ClipboardList },
+    { name: 'Attendance', path: `${basePath}/attendance`, icon: Clock },
+    { name: 'Leaves', path: `${basePath}/leaves`, icon: CalendarDays },
+    { name: 'Reports', path: `${basePath}/reports`, icon: BarChart3 },
+    { name: 'Notifications', path: `${basePath}/notifications`, icon: Bell },
+    { name: 'Settings', path: `${basePath}/settings`, icon: Settings },
+  ];
+};
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -47,10 +56,26 @@ export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const portalRole = getPortalRole(location.pathname);
+  const basePath = getPortalBasePath(portalRole);
+  const navItems = getNavItemsForRole(portalRole, basePath);
+  const roleLabel =
+    portalRole === 'hr'
+      ? 'HR Manager'
+      : portalRole === 'operator'
+      ? 'Computer Operator'
+      : 'Super Admin';
+  const consoleName =
+    portalRole === 'hr'
+      ? 'DS Projects HR Portal'
+      : portalRole === 'operator'
+      ? 'DS Projects Operator Portal'
+      : 'DS Projects Executive Console';
+
   const handleHeaderSearch = (e) => {
     e.preventDefault();
     const q = headerSearch.trim();
-    navigate(q ? `/admin/employees?search=${encodeURIComponent(q)}` : '/admin/employees');
+    navigate(q ? `${basePath}/employees?search=${encodeURIComponent(q)}` : `${basePath}/employees`);
   };
   
   const adminEmail = (() => {
@@ -69,12 +94,19 @@ export default function AdminLayout() {
   const handleLogout = async () => {
     sessionStorage.removeItem('ds_admin_token');
     sessionStorage.removeItem('ds_admin_session');
+    sessionStorage.removeItem('ds_admin_role');
     try { await supabase.auth.signOut(); } catch (e) {}
-    navigate('/admin/login', { replace: true });
+    navigate(`${basePath}/login`, { replace: true });
   };
 
-  const currentNav = NAV_ITEMS.find(item => location.pathname.startsWith(item.path));
-  const pageTitle = currentNav ? currentNav.name : 'Executive Command';
+  const currentTabParam = new URLSearchParams(location.search).get('tab');
+  const currentNav = navItems.find((item) => {
+    if (item.tab) {
+      return location.pathname.startsWith(item.matchPath) && (currentTabParam || 'daily_reports') === item.tab;
+    }
+    return location.pathname.startsWith(item.path);
+  });
+  const pageTitle = currentNav ? currentNav.name : (portalRole === 'operator' ? 'Daily Work & Data' : 'Executive Command');
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">
@@ -106,7 +138,7 @@ export default function AdminLayout() {
                 <h3 className="text-xl font-bold text-white mb-2">Sign Out of Console?</h3>
                 <p className="text-sm text-slate-400 leading-relaxed">
                   You are about to exit the{' '}
-                  <span className="text-blue-400 font-semibold">DS Projects Executive Console</span>.
+                  <span className="text-blue-400 font-semibold">{consoleName}</span>.
                   Your active session will be terminated.
                 </p>
               </div>
@@ -177,9 +209,11 @@ export default function AdminLayout() {
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
           </div>
 
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname.startsWith(item.path);
+            const isActive = item.tab
+              ? location.pathname.startsWith(item.matchPath) && (currentTabParam || 'daily_reports') === item.tab
+              : location.pathname.startsWith(item.path);
             return (
               <NavLink
                 key={item.name}
@@ -226,7 +260,7 @@ export default function AdminLayout() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-bold text-white truncate">Super Admin</p>
+                <p className="text-xs font-bold text-white truncate">{roleLabel}</p>
                 <ShieldCheck className="h-3.5 w-3.5 text-[#00B4D8] shrink-0" />
               </div>
               <p className="text-[11px] text-white/60 truncate">{adminEmail}</p>
@@ -248,30 +282,38 @@ export default function AdminLayout() {
             <div className="hidden md:flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">{pageTitle}</h2>
             </div>
-            <form onSubmit={handleHeaderSearch} className="hidden sm:flex items-center max-w-md w-full ml-auto md:ml-4">
-              <div className="relative w-full">
-                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={headerSearch}
-                  onChange={(e) => setHeaderSearch(e.target.value)}
-                  placeholder="Search employees by name, ID, email..."
-                  className="w-full h-10 pl-10 pr-4 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
-                />
-              </div>
-            </form>
+            {portalRole !== 'operator' && (
+              <form onSubmit={handleHeaderSearch} className="hidden sm:flex items-center max-w-md w-full ml-auto md:ml-4">
+                <div className="relative w-full">
+                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={headerSearch}
+                    onChange={(e) => setHeaderSearch(e.target.value)}
+                    placeholder="Search employees by name, ID, email..."
+                    className="w-full h-10 pl-10 pr-4 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                  />
+                </div>
+              </form>
+            )}
           </div>
           <div className="flex items-center gap-3 ml-4">
-            <button onClick={() => navigate('/admin/employees/add')} className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#E63946] hover:bg-[#FF6B6B] text-white rounded-xl text-xs font-bold shadow-md shadow-[#E63946]/20 transition-all cursor-pointer">
-              <UserPlus size={14} /><span>+ Add Employee</span>
-            </button>
-            <button onClick={() => navigate('/admin/onboarding/create')} className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#00B4D8] hover:bg-[#48CAE4] text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer">
-              <Send size={14} /><span>+ Issue Offer</span>
-            </button>
-            <button onClick={() => navigate('/admin/notifications')} className="relative p-2.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
-              <Bell size={18} />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-            </button>
+            {portalRole === 'admin' && (
+              <button onClick={() => navigate(`${basePath}/employees/add`)} className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#E63946] hover:bg-[#FF6B6B] text-white rounded-xl text-xs font-bold shadow-md shadow-[#E63946]/20 transition-all cursor-pointer">
+                <UserPlus size={14} /><span>+ Add Employee</span>
+              </button>
+            )}
+            {portalRole !== 'operator' && (
+              <>
+                <button onClick={() => navigate(`${basePath}/onboarding/create`)} className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#00B4D8] hover:bg-[#48CAE4] text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer">
+                  <Send size={14} /><span>+ Issue Offer</span>
+                </button>
+                <button onClick={() => navigate(`${basePath}/notifications`)} className="relative p-2.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                  <Bell size={18} />
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                </button>
+              </>
+            )}
             <button onClick={() => setShowLogoutModal(true)} className="sm:hidden p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer">
               <LogOut size={18} />
             </button>

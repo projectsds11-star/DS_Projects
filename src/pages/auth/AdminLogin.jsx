@@ -12,8 +12,36 @@ const ADMIN_EMAILS = [
   'projectsds11@gmail.com',
 ];
 
-export default function AdminLogin() {
+const PORTAL_META = {
+  admin: {
+    badge: 'Executive Suite',
+    title: 'Admin Portal',
+    heading: 'Manage your workforce',
+    accent: 'with precision.',
+    desc: 'Secure, centralized access to employee onboarding, offer letters, attendance telemetry, and statewide deployment metrics.',
+    target: '/admin/dashboard',
+  },
+  hr: {
+    badge: 'Human Resources',
+    title: 'HR Portal',
+    heading: 'Streamline HR &',
+    accent: 'onboarding.',
+    desc: 'Manage employees, job applications, offer letters, attendance, leaves, and statewide operations.',
+    target: '/hr/dashboard',
+  },
+  operator: {
+    badge: 'Field Operations',
+    title: 'Computer Operator',
+    heading: 'Daily work &',
+    accent: 'data views.',
+    desc: 'Assign daily work to field personnel and review submitted daily work sheets.',
+    target: '/operator/work',
+  },
+};
+
+export default function AdminLogin({ portalRole = 'admin' }) {
   const navigate = useNavigate();
+  const meta = PORTAL_META[portalRole] || PORTAL_META.admin;
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [email, setEmail] = useState('');
   const [otpValues, setOtpValues] = useState(['', '', '', '', '', '']);
@@ -56,7 +84,7 @@ export default function AdminLogin() {
       const response = await fetch(`${apiUrl}/api/admin/request-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formattedEmail }),
+        body: JSON.stringify({ email: formattedEmail, portalRole }),
       });
 
       const contentType = response.headers.get('content-type') || '';
@@ -163,6 +191,7 @@ export default function AdminLogin() {
         body: JSON.stringify({
           email: email.toLowerCase().trim(),
           otp: fullOtp,
+          portalRole,
         }),
       });
 
@@ -186,8 +215,9 @@ export default function AdminLogin() {
       }
 
       sessionStorage.setItem('ds_admin_token', data.token);
-      sessionStorage.setItem('ds_admin_session', JSON.stringify({ email: data.email }));
-      navigate('/admin/dashboard');
+      sessionStorage.setItem('ds_admin_session', JSON.stringify({ email: data.email, role: data.role || portalRole }));
+      sessionStorage.setItem('ds_admin_role', data.role || portalRole);
+      navigate(meta.target);
     } catch (err) {
       setError(err.message || 'Verification failed. Please check the code.');
     } finally {
@@ -246,18 +276,18 @@ export default function AdminLogin() {
               <img src="/logo.png" alt="DS Projects" className="w-full h-full object-contain" />
             </div>
             <div>
-              <span className="text-xs font-bold tracking-widest text-indigo-200 uppercase bg-white/10 px-3 py-1 rounded-full border border-white/20">Executive Suite</span>
-              <h1 className="text-3xl font-black tracking-wider text-white uppercase drop-shadow-sm mt-2">Admin Portal</h1>
+              <span className="text-xs font-bold tracking-widest text-indigo-200 uppercase bg-white/10 px-3 py-1 rounded-full border border-white/20">{meta.badge}</span>
+              <h1 className="text-3xl font-black tracking-wider text-white uppercase drop-shadow-sm mt-2">{meta.title}</h1>
             </div>
           </div>
 
           <div className="relative z-10 my-8">
             <h2 className="text-3xl xl:text-4xl font-black mb-4 leading-tight">
-              Manage your workforce <br />
-              <span className="text-indigo-200">with precision.</span>
+              {meta.heading} <br />
+              <span className="text-indigo-200">{meta.accent}</span>
             </h2>
             <p className="text-indigo-100 text-sm leading-relaxed max-w-sm">
-              Secure, centralized access to employee onboarding, offer letters, attendance telemetry, and statewide deployment metrics.
+              {meta.desc}
             </p>
           </div>
 

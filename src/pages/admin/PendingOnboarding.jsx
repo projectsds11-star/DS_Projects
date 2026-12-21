@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { isHrPortal } from '../../utils/portalRole';
 import { Search, ArrowRight, UserPlus, Clock, ArrowLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -10,6 +11,8 @@ import { AP_DISTRICTS_DATA } from '../../data/andhraPradeshMasterData';
 
 export default function PendingOnboarding() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const hrMode = isHrPortal(location.pathname);
   const [search, setSearch] = useState('');
   const [district, setDistrict] = useState('');
   const [employees, setEmployees] = useState([]);
@@ -52,13 +55,15 @@ export default function PendingOnboarding() {
           </div>
         </div>
 
-        <Button
-          size="sm"
-          icon={UserPlus}
-          onClick={() => navigate('/admin/employees/add')}
-        >
-          Add New Employee
-        </Button>
+        {!hrMode && (
+          <Button
+            size="sm"
+            icon={UserPlus}
+            onClick={() => navigate('/admin/employees/add')}
+          >
+            Add New Employee
+          </Button>
+        )}
       </div>
 
       {/* Filter bar */}

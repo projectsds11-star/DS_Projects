@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { isHrPortal, getPortalBasePath, getPortalRole } from '../../utils/portalRole';
 import {
   Search,
   Plus,
@@ -69,6 +70,9 @@ function EmployeeAvatar({ emp }) {
 
 export default function Employees() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const hrMode = isHrPortal(location.pathname);
+  const basePath = getPortalBasePath(getPortalRole(location.pathname));
   const [searchParams, setSearchParams] = useSearchParams();
   const [employees, setEmployees] = useState([]);
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
@@ -260,15 +264,17 @@ export default function Employees() {
           <p className="text-xs sm:text-sm text-slate-500 mt-1">Real-time database of field personnel across all mandal sectors.</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={() => navigate('/admin/employees/add')}
-            className="bg-[#E63946] hover:bg-[#FF6B6B] text-white font-bold cursor-pointer"
-            icon={UserPlus}
-          >
-            + Add New Employee
-          </Button>
-        </div>
+        {!hrMode && (
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={() => navigate(`${basePath}/employees/add`)}
+              className="bg-[#E63946] hover:bg-[#FF6B6B] text-white font-bold cursor-pointer"
+              icon={UserPlus}
+            >
+              + Add New Employee
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -434,7 +440,7 @@ export default function Employees() {
                   ? 'Your database is currently empty. Add your first employee using the button above.'
                   : 'Try adjusting your search query or filter settings.'}
               </p>
-              {employees.length === 0 && (
+              {employees.length === 0 && !hrMode && (
                 <Button onClick={() => navigate('/admin/employees/add')} className="bg-[#E63946] text-white font-bold mt-2" icon={Plus}>
                   Add First Employee
                 </Button>
